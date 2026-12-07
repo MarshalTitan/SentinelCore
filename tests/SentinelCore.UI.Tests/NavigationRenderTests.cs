@@ -12,6 +12,73 @@ internal static class NavigationRenderTests
             Render(scale, fontScale, logicalSize);
     }
 
+    public static unsafe void Compact()
+    {
+        foreach (var scale in new[] { .8f, 1f, 1.2f, 1.5f, 2f })
+        foreach (var logicalWidth in new[] { 300f, 420f })
+        {
+            var context = ImGui.CreateContext();
+            try
+            {
+                var io = ImGui.GetIO(); io.IniFilename = null; io.LogFilename = null;
+                io.DisplaySize = new(1600, 1200); io.DeltaTime = 1f / 60;
+                io.Fonts.AddFontDefault(); if (!io.Fonts.Build()) throw new Exception("Font atlas failed.");
+                using var style = new SentinelModernStyleScope();
+                using var state = new SentinelModernAppShellState();
+                var collapsed = false; var closes = 0; var selects = 0; var reads = 0;
+                var root = new Vector2(20); var size = new Vector2(logicalWidth, 220) * scale;
+                void Frame()
+                {
+                    ImGui.NewFrame(); var ctx = ImGui.GetCurrentContext();
+                    var vars = ctx.StyleVarStack.Size; var colors = ctx.ColorStack.Size; var fonts = ctx.FontStack.Size;
+                    style.PushAppShell(scale);
+                    ImGui.SetNextWindowPos(root, ImGuiCond.Always); ImGui.SetNextWindowSize(size, ImGuiCond.Always);
+                    ImGui.Begin("Compact rendering", SentinelModernWindowChrome.UseCustomHeader(ImGuiWindowFlags.NoSavedSettings));
+                    try
+                    {
+                        SentinelModernAppShell.Draw(new("compact", "Treasure Maps", "Queue") {
+                            Scale = scale, PluginGlyph = "M", ReducedMotion = true, IsCollapsed = collapsed,
+                            Layout = SentinelModernAppLayoutOptions.Default with { HidePrimaryNavigation = true, ContentPadding = 12, MinimumContentWidth = 220, MinimumContentHeight = 120 },
+                            RequestCollapse = () => collapsed = !collapsed, RequestClose = () => closes++,
+                        }, state, Array.Empty<SentinelModernNavItem>(), _ => selects++, () => {
+                            reads++;
+                            for (var i = 0; i < 24; i++) ImGui.TextUnformatted("Map row");
+                        });
+                    }
+                    finally { ImGui.End(); style.Pop(); }
+                    if (ctx.StyleVarStack.Size != vars || ctx.ColorStack.Size != colors || ctx.FontStack.Size != fonts)
+                        throw new Exception("Compact shell leaked style/font state.");
+                    ImGui.Render();
+                }
+                Frame(); Frame();
+                var windows = ImGui.GetCurrentContext().Windows; var pageFound = false;
+                for (var i = 0; i < windows.Size; i++)
+                {
+                    var w = windows[i]; var name = System.Runtime.InteropServices.Marshal.PtrToStringUTF8((nint)w.Name)!;
+                    if (!w.Active || !name.StartsWith("Compact rendering/")) continue;
+                    if (name.Contains("##Modern2Rail")) throw new Exception("Hidden rail was created.");
+                    if (!name.Contains("##Modern2Page")) continue;
+                    pageFound = true;
+                    if (Math.Abs(w.Pos.X - root.X) > 1 || Math.Abs(w.Size.X - size.X) > 1 || w.ScrollMax.Y <= 0 || w.ScrollbarX)
+                        throw new Exception("Compact page did not reclaim rail width or preserve scrolling.");
+                }
+                if (!pageFound || reads == 0 || selects != 0) throw new Exception("Compact page unavailable or invoked navigation.");
+                void Click(Vector2 point)
+                {
+                    io.AddMousePosEvent(point.X, point.Y); Frame(); io.AddMouseButtonEvent(0, true); Frame();
+                    io.AddMouseButtonEvent(0, false); Frame();
+                }
+                Click(root + new Vector2(size.X - 65 * scale, 28 * scale));
+                if (!collapsed) throw new Exception("Compact minimize unavailable.");
+                Click(root + new Vector2(size.X - 65 * scale, 28 * scale));
+                if (collapsed) throw new Exception("Compact expand unavailable.");
+                Click(root + new Vector2(size.X - 29 * scale, 28 * scale));
+                if (closes != 1 || selects != 0) throw new Exception("Compact close unavailable.");
+            }
+            finally { ImGui.DestroyContext(context); }
+        }
+    }
+
     private static unsafe void Render(float scale, float fontScale, Vector2 logicalSize)
     {
         var context = ImGui.CreateContext();

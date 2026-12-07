@@ -9,12 +9,14 @@ var tests = new (string Name, Action Run)[]
     ("modern status tokens", TestStatusTokens),
     ("modern 2 application layout", TestModern2Layout),
     ("modern 2 minimum sizes", TestModern2MinimumSizes),
+    ("modern 2 optional primary rail geometry", TestModern2CompactLayout),
     ("modern 2 reduced motion", TestModern2ReducedMotion),
     ("modern 2 motion channel lifecycle", TestModern2MotionLifecycle),
     ("modern 2 status pills", TestModern2StatusPills),
     ("modern 2 responsive settings rows", TestModern2SettingsRows),
     ("modern 2 polished defaults", TestModern2PolishedDefaults),
     ("native navigation, tooltip containment and header input", NavigationRenderTests.Run),
+    ("native rail-free shell layout and header input", NavigationRenderTests.Compact),
 };
 
 var failures = new List<string>();
@@ -162,6 +164,26 @@ static void TestModern2MinimumSizes()
             1.5f,
             hasSecondarySidebar: true,
             hasActionDock: true));
+}
+
+static void TestModern2CompactLayout()
+{
+    var options = SentinelModernAppLayoutOptions.Default with { HidePrimaryNavigation = true, ContentPadding = 12 };
+    foreach (var scale in new[] { 0.8f, 1f, 1.2f, 1.5f, 2f })
+    {
+        var available = new Vector2(420f, 500f) * scale;
+        var compact = SentinelModernAppLayout.Resolve(available, scale, options: options);
+        Equal(0f, compact.RailWidth);
+        Equal(0f, compact.RailButtonSize);
+        Equal(available.X, compact.ContentWidth);
+        Equal(12f * scale, compact.ContentPadding);
+        Equal(56f * scale, compact.HeaderHeight);
+        True(compact.IsUsable);
+        Equal(new Vector2(320f, 336f) * scale, SentinelModernAppLayout.MinimumWindowSize(scale, options: options));
+        var standard = SentinelModernAppLayout.Resolve(available, scale);
+        Equal(64f * scale, standard.RailWidth);
+        Equal(available.X - 64f * scale, standard.ContentWidth);
+    }
 }
 
 static void TestModern2ReducedMotion()

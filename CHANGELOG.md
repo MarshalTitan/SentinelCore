@@ -60,3 +60,7 @@ Replace legacy personal copyright attribution with MarshalTitan in package and a
 ## 0.1.0.0
 
 - Initial versioned Sentinel development libraries.
+# 0.4.1.4
+
+Add optional rail-free Modern 2 application shells for single-page tools using `SentinelModernAppLayoutOptions.Default with { HidePrimaryNavigation = true }`. The header, ambient canvas, scrollable page, close/minimize controls and motion remain shared. Default layouts and assembly binding version are unchanged. Consumers opt in independently.
+
