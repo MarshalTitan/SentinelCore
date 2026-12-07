@@ -17,6 +17,7 @@ var tests = new (string Name, Action Run)[]
     ("modern 2 polished defaults", TestModern2PolishedDefaults),
     ("native navigation, tooltip containment and header input", NavigationRenderTests.Run),
     ("native rail-free shell layout and header input", NavigationRenderTests.Compact),
+    ("native translucent canvas and opaque foreground", NavigationRenderTests.Opacity),
 };
 
 var failures = new List<string>();

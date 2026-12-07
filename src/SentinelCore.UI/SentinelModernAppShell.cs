@@ -67,6 +67,13 @@ public readonly record struct SentinelModernAppShellOptions(
 
     public float AmbientIntensity { get; init; } = SentinelModernAppShellDefaults.AmbientIntensity;
 
+    /// <summary>
+    /// Opacity of the painted application canvas and ambient decoration. For a translucent
+    /// canvas, the consumer must also make its native top-level window background transparent
+    /// before Begin. Header, navigation, content and controls retain their normal styling.
+    /// </summary>
+    public float CanvasOpacity { get; init; } = 1f;
+
     public SentinelModernAppSurfaceStyle SurfaceStyle { get; init; }
         = SentinelModernAppShellDefaults.SurfaceStyle;
 
@@ -107,7 +114,7 @@ public static class SentinelModernAppShell
             options.Layout);
         var maximum = origin + available;
 
-        DrawApplicationSurface(origin, maximum, options.Scale, options.SurfaceStyle);
+        DrawApplicationSurface(origin, maximum, options.Scale, options.SurfaceStyle, options.CanvasOpacity);
 
         if (options.DrawAmbientBackground)
         {
@@ -116,7 +123,7 @@ public static class SentinelModernAppShell
                 origin,
                 maximum,
                 options.Scale,
-                options.AmbientIntensity,
+                options.AmbientIntensity * options.CanvasOpacity,
                 options.ReducedMotion);
         }
 
@@ -188,7 +195,8 @@ public static class SentinelModernAppShell
         Vector2 minimum,
         Vector2 maximum,
         float scale,
-        SentinelModernAppSurfaceStyle surfaceStyle)
+        SentinelModernAppSurfaceStyle surfaceStyle,
+        float opacity)
     {
         var top = surfaceStyle == SentinelModernAppSurfaceStyle.Unified
             ? SentinelModernPaint.Lighten(SentinelModernPalette.Canvas, 0.025f)
@@ -197,8 +205,8 @@ public static class SentinelModernAppShell
             ImGui.GetWindowDrawList(),
             minimum,
             maximum,
-            top,
-            SentinelModernPalette.Canvas,
+            SentinelModernPaint.WithAlpha(top, top.W * opacity),
+            SentinelModernPaint.WithAlpha(SentinelModernPalette.Canvas, SentinelModernPalette.Canvas.W * opacity),
             9f * scale);
     }
 
@@ -660,6 +668,8 @@ public static class SentinelModernAppShell
             || options.AmbientIntensity < 0f
             || options.AmbientIntensity > 1f)
             throw new ArgumentOutOfRangeException(nameof(options), "Ambient intensity must be between zero and one.");
+        if (!float.IsFinite(options.CanvasOpacity) || options.CanvasOpacity < 0f || options.CanvasOpacity > 1f)
+            throw new ArgumentOutOfRangeException(nameof(options), "Canvas opacity must be between zero and one.");
         if (options.DrawPluginIcon is null && string.IsNullOrWhiteSpace(options.PluginGlyph))
             throw new ArgumentException("Provide either PluginGlyph or DrawPluginIcon.", nameof(options));
         if (options.Status is { } status)

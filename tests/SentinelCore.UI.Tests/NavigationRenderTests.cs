@@ -79,6 +79,55 @@ internal static class NavigationRenderTests
         }
     }
 
+    public static unsafe void Opacity()
+    {
+        var context = ImGui.CreateContext();
+        try
+        {
+            var io = ImGui.GetIO(); io.IniFilename = null; io.LogFilename = null;
+            io.DisplaySize = new(1000, 760); io.DeltaTime = 1f / 60;
+            io.Fonts.AddFontDefault(); if (!io.Fonts.Build()) throw new Exception("Font atlas failed.");
+            using var style = new SentinelModernStyleScope();
+            using var state = new SentinelModernAppShellState();
+            foreach (var opacity in new[] { 1f, .5f, .2f })
+            for (var frame = 0; frame < 3; frame++)
+            {
+                ImGui.NewFrame(); style.PushAppShell();
+                ImGui.SetNextWindowPos(new(20, 20), ImGuiCond.Always);
+                ImGui.SetNextWindowSize(new(420, 440), ImGuiCond.Always);
+                ImGui.SetNextWindowBgAlpha(0f);
+                ImGui.Begin("Canvas opacity", SentinelModernWindowChrome.UseCustomHeader(ImGuiWindowFlags.NoSavedSettings));
+                try
+                {
+                    var draw = ImGui.GetWindowDrawList(); var start = draw.VtxBuffer.Size;
+                    var foreground = false;
+                    SentinelModernAppShell.Draw(new("opacity", "Treasure Maps", "Queue") {
+                        PluginGlyph = "M", CanvasOpacity = opacity, DrawAmbientBackground = false, ReducedMotion = true,
+                        Layout = SentinelModernAppLayoutOptions.Default with { HidePrimaryNavigation = true },
+                    }, state, Array.Empty<SentinelModernNavItem>(), _ => { }, () => {
+                        ImGui.TextUnformatted("Readable foreground");
+                        var vertices = ImGui.GetWindowDrawList().VtxBuffer;
+                        var colour = ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Text);
+                        for (var i = 0; i < vertices.Size; i++) foreground |= vertices[i].Col == colour;
+                    });
+                    var alpha = (uint)MathF.Round(opacity * SentinelModernPalette.Canvas.W * 255f); var painted = false;
+                    for (var i = start; i < draw.VtxBuffer.Size; i++)
+                    {
+                        var v = draw.VtxBuffer[i];
+                        if (v.Pos.Y < 350) continue;
+                        var actual = v.Col >> 24;
+                        if (actual > alpha + 1) throw new Exception("Opaque layer covers translucent canvas.");
+                        painted |= actual > 0 && Math.Abs((int)actual - (int)alpha) <= 1;
+                    }
+                    if (frame == 2 && (!painted || !foreground)) throw new Exception($"Canvas opacity or foreground contrast was not rendered (opacity={opacity}, painted={painted}, foreground={foreground}).");
+                }
+                finally { ImGui.End(); style.Pop(); }
+                ImGui.Render();
+            }
+        }
+        finally { ImGui.DestroyContext(context); }
+    }
+
     private static unsafe void Render(float scale, float fontScale, Vector2 logicalSize)
     {
         var context = ImGui.CreateContext();
