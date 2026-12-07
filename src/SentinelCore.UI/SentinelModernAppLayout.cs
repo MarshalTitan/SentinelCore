@@ -4,7 +4,7 @@ namespace SentinelCore.UI;
 
 /// <summary>
 /// Logical, pre-scale dimensions for the Sentinel Modern application shell.
-/// Navigation is always horizontal: rail, optional sidebar, then content.
+/// Navigation is horizontal: optional primary rail, optional sidebar, then content.
 /// </summary>
 public readonly record struct SentinelModernAppLayoutOptions(
     float HeaderHeight = 56f,
@@ -16,6 +16,9 @@ public readonly record struct SentinelModernAppLayoutOptions(
     float MinimumContentWidth = 320f,
     float MinimumContentHeight = 280f)
 {
+    /// <summary>Single-page tools can reclaim the entire primary rail width. Defaults to false.</summary>
+    public bool HidePrimaryNavigation { get; init; }
+
     public static SentinelModernAppLayoutOptions Default { get; } = new(
         56f,
         64f,
@@ -60,8 +63,8 @@ public static class SentinelModernAppLayout
         Validate(options);
 
         var header = options.HeaderHeight * scale;
-        var rail = options.RailWidth * scale;
-        var railButton = options.RailButtonSize * scale;
+        var rail = options.HidePrimaryNavigation ? 0f : options.RailWidth * scale;
+        var railButton = options.HidePrimaryNavigation ? 0f : options.RailButtonSize * scale;
         var secondary = hasSecondarySidebar ? options.SecondarySidebarWidth * scale : 0f;
         var dock = hasActionDock ? options.ActionDockHeight * scale : 0f;
         var padding = options.ContentPadding * scale;
@@ -97,7 +100,7 @@ public static class SentinelModernAppLayout
         options = Normalize(options);
         Validate(options);
 
-        var width = options.RailWidth
+        var width = (options.HidePrimaryNavigation ? 0f : options.RailWidth)
             + (hasSecondarySidebar ? options.SecondarySidebarWidth : 0f)
             + options.MinimumContentWidth;
         var height = options.HeaderHeight

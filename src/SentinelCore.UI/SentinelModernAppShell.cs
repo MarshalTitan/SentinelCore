@@ -93,7 +93,7 @@ public static class SentinelModernAppShell
         ArgumentNullException.ThrowIfNull(primaryNavigation);
         ArgumentNullException.ThrowIfNull(selectPage);
         ArgumentNullException.ThrowIfNull(drawPage);
-        if (primaryNavigation.Count == 0)
+        if (primaryNavigation.Count == 0 && !options.Layout.HidePrimaryNavigation)
             throw new ArgumentException("At least one primary navigation item is required.", nameof(primaryNavigation));
 
         state.BeginFrame(options.SelectedPageId, options.DeltaTime, options.ReducedMotion);
@@ -124,20 +124,22 @@ public static class SentinelModernAppShell
         try
         {
             var headerOptions = options with { ContextLabel = options.ContextLabel
-                ?? primaryNavigation.First(item => item.Id == options.SelectedPageId).Label };
+                ?? (options.Layout.HidePrimaryNavigation ? string.Empty
+                    : primaryNavigation.First(item => item.Id == options.SelectedPageId).Label) };
             DrawHeader(headerOptions, state, origin, new Vector2(available.X, layout.HeaderHeight));
 
             var bodyTop = origin.Y + layout.HeaderHeight;
             var railMinimum = new Vector2(origin.X, bodyTop);
             var railMaximum = railMinimum + new Vector2(layout.RailWidth, layout.BodyHeight);
-            DrawRail(
-                options,
-                state,
-                primaryNavigation,
-                selectPage,
-                railMinimum,
-                railMaximum,
-                layout.RailButtonSize);
+            if (!options.Layout.HidePrimaryNavigation)
+                DrawRail(
+                    options,
+                    state,
+                    primaryNavigation,
+                    selectPage,
+                    railMinimum,
+                    railMaximum,
+                    layout.RailButtonSize);
 
             var contentX = railMaximum.X;
             if (drawSecondaryNavigation is not null)

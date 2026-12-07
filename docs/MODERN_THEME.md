@@ -220,3 +220,7 @@ state globally and cannot change another plugin's selection.
 
 Do not retain a card scope across frames. The reusable window style scope is the only long-lived
 scope and should be created once per window.
+### Single-page tools (Core 0.4.1.4)
+
+For a window with only one content page, set `Layout = SentinelModernAppLayoutOptions.Default with { HidePrimaryNavigation = true, ContentPadding = 12 }` and pass an empty primary-navigation list. The renderer skips the rail child and separator entirely; the page starts at the left edge and uses the full body width. The shared custom header, ambient canvas, motion, drag region, close/minimize callbacks and scrollable page remain unchanged. The option defaults false; multi-page consumers retain their existing rail and geometry.
+
