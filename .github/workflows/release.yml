@@ -103,7 +103,7 @@ jobs:
             Write-Host 'Exact-source release already exists; assets left immutable.'
           }
           else {
-            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Adds opt-in Modern 2 canvas opacity for transparent window backgrounds while preserving foreground legibility and default styling. Existing assembly versions and other consumers are unchanged. Development libraries, not an installable plugin.'
+            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Adds opt-in compact headers and navigation, per-window background opacity controls, bundled plugin crest rendering and responsive status cards.'
             if ($LASTEXITCODE -ne 0) { throw 'Release creation failed.' }
           }
 

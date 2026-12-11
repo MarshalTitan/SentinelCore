@@ -19,6 +19,9 @@ public readonly record struct SentinelModernAppLayoutOptions(
     /// <summary>Single-page tools can reclaim the entire primary rail width. Defaults to false.</summary>
     public bool HidePrimaryNavigation { get; init; }
 
+    public static SentinelModernAppLayoutOptions Compact { get; } = new(
+        48f, 56f, 42f, 184f, 72f, 18f, 320f, 280f);
+
     public static SentinelModernAppLayoutOptions Default { get; } = new(
         56f,
         64f,

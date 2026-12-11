@@ -74,6 +74,8 @@ public readonly record struct SentinelModernAppShellOptions(
     /// </summary>
     public float CanvasOpacity { get; init; } = 1f;
 
+    public SentinelWindowOpacity? WindowOpacity { get; init; }
+
     public SentinelModernAppSurfaceStyle SurfaceStyle { get; init; }
         = SentinelModernAppShellDefaults.SurfaceStyle;
 
@@ -106,12 +108,18 @@ public static class SentinelModernAppShell
         state.BeginFrame(options.SelectedPageId, options.DeltaTime, options.ReducedMotion);
         var origin = ImGui.GetCursorScreenPos();
         var available = ImGui.GetContentRegionAvail();
+        var headerOptions = options with { ContextLabel = options.ContextLabel
+            ?? (options.Layout.HidePrimaryNavigation ? string.Empty
+                : primaryNavigation.First(item => item.Id == options.SelectedPageId).Label) };
+        var header = MeasureHeader(headerOptions, available.X);
+        var layoutOptions = options.Layout == default ? SentinelModernAppLayoutOptions.Default : options.Layout;
+        layoutOptions = layoutOptions with { HeaderHeight = header.Height / options.Scale };
         var layout = SentinelModernAppLayout.Resolve(
             available,
             options.Scale,
             drawSecondaryNavigation is not null,
             drawActionDock is not null,
-            options.Layout);
+            layoutOptions);
         var maximum = origin + available;
 
         DrawApplicationSurface(origin, maximum, options.Scale, options.SurfaceStyle, options.CanvasOpacity);
@@ -130,10 +138,7 @@ public static class SentinelModernAppShell
         ImGui.PushID(options.Id);
         try
         {
-            var headerOptions = options with { ContextLabel = options.ContextLabel
-                ?? (options.Layout.HidePrimaryNavigation ? string.Empty
-                    : primaryNavigation.First(item => item.Id == options.SelectedPageId).Label) };
-            DrawHeader(headerOptions, state, origin, new Vector2(available.X, layout.HeaderHeight));
+            DrawHeader(headerOptions, state, origin, new Vector2(available.X, layout.HeaderHeight), header);
 
             var bodyTop = origin.Y + layout.HeaderHeight;
             var railMinimum = new Vector2(origin.X, bodyTop);
@@ -210,34 +215,57 @@ public static class SentinelModernAppShell
             9f * scale);
     }
 
+    private readonly record struct HeaderLayout(float BaseHeight, float ExtraHeight, float ControlWidth,
+        float OpacityWidth, bool StatusBelow, bool ContextBelow)
+    {
+        public float Height => BaseHeight + ExtraHeight;
+    }
+
+    private static HeaderLayout MeasureHeader(SentinelModernAppShellOptions options, float width)
+    {
+        var scale = options.Scale;
+        var buttons = (options.RequestCollapse is null ? 0 : 1) + (options.RequestClose is null ? 0 : 1);
+        var opacityWidth = options.WindowOpacity.HasValue
+            ? Math.Clamp(width * 0.16f, 58f * scale, 92f * scale) : 0f;
+        var controls = buttons * 32f * scale + (opacityWidth > 0 ? opacityWidth + 7f * scale : 0f);
+        var title = ImGui.CalcTextSize(options.Title).X;
+        var status = options.Status is { } pill ? SentinelModernStatusPill.Measure(pill, scale).X : 0f;
+        var context = ImGui.CalcTextSize(options.ContextLabel ?? string.Empty).X;
+        var budget = width - controls - 63f * scale;
+        var canExpand = options.WindowOpacity.HasValue && !options.IsCollapsed;
+        var statusBelow = canExpand && status > 0 && title + status + 8f * scale > budget;
+        var contextBelow = canExpand && context > 0
+            && (statusBelow || title + status + context + 16f * scale > budget);
+        var extra = statusBelow || contextBelow ? ImGui.GetFrameHeight() : 0f;
+        if (statusBelow && contextBelow && status + context + 40f * scale > width)
+            extra += ImGui.GetTextLineHeightWithSpacing();
+
+        var height = options.Layout.HeaderHeight > 0
+            ? options.Layout.HeaderHeight : SentinelModernAppLayoutOptions.Default.HeaderHeight;
+        return new HeaderLayout(height * scale, extra, controls, opacityWidth, statusBelow, contextBelow);
+    }
+
     private static void DrawHeader(
         SentinelModernAppShellOptions options,
         SentinelModernAppShellState state,
         Vector2 minimum,
-        Vector2 size)
+        Vector2 size,
+        HeaderLayout header)
     {
         var maximum = minimum + size;
         var scale = options.Scale;
         var drawList = ImGui.GetWindowDrawList();
         var unified = options.SurfaceStyle == SentinelModernAppSurfaceStyle.Unified;
         SentinelModernPaint.GradientSurface(
-            drawList,
-            minimum,
-            maximum,
-            SentinelModernPaint.WithAlpha(
-                SentinelModernPalette.SurfaceGlassTop,
-                unified ? 0.34f : 0.84f),
-            SentinelModernPaint.WithAlpha(
-                SentinelModernPalette.SurfaceGlassBottom,
-                unified ? 0.42f : 0.88f),
+            drawList, minimum, maximum,
+            SentinelModernPaint.WithAlpha(SentinelModernPalette.SurfaceGlassTop,
+                (unified ? 0.34f : 0.84f) * options.CanvasOpacity),
+            SentinelModernPaint.WithAlpha(SentinelModernPalette.SurfaceGlassBottom,
+                (unified ? 0.42f : 0.88f) * options.CanvasOpacity),
             9f * scale);
-        SentinelModernPaint.Hairline(
-            drawList,
-            new Vector2(minimum.X, maximum.Y - 0.5f),
-            new Vector2(maximum.X, maximum.Y - 0.5f),
-            SentinelModernPaint.WithAlpha(
-                SentinelModernPalette.Border,
-                unified ? 0.38f : 0.62f));
+        SentinelModernPaint.Hairline(drawList,
+            new Vector2(minimum.X, maximum.Y - 0.5f), new Vector2(maximum.X, maximum.Y - 0.5f),
+            SentinelModernPaint.WithAlpha(SentinelModernPalette.Border, unified ? 0.38f : 0.62f));
 
         ImGui.SetCursorScreenPos(minimum);
         ImGui.PushStyleColor(ImGuiCol.ChildBg, Vector4.Zero);
@@ -245,134 +273,94 @@ public static class SentinelModernAppShell
         try
         {
             var dragging = false;
-            var visible = ImGui.BeginChild(
-                "##Modern2Header",
-                size,
-                false,
+            var visible = ImGui.BeginChild("##Modern2Header", size, false,
                 ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
             try
             {
                 if (!visible)
                     return;
 
-                const float logicalPadding = 14f;
-                const float logicalIcon = 30f;
-                const float logicalButton = 30f;
-                const float logicalGap = 6f;
-                var padding = logicalPadding * scale;
-                var iconSize = logicalIcon * scale;
-                var buttonSize = logicalButton * scale;
-                var buttonGap = logicalGap * scale;
-                var centreY = minimum.Y + (size.Y * 0.5f);
-                var iconMinimum = new Vector2(minimum.X + padding, centreY - (iconSize * 0.5f));
+                var padding = 11f * scale;
+                var iconSize = 27f * scale;
+                var buttonSize = 27f * scale;
+                var centreY = minimum.Y + header.BaseHeight * 0.5f;
+                var iconMinimum = new Vector2(minimum.X + padding, centreY - iconSize * 0.5f);
                 var iconMaximum = iconMinimum + new Vector2(iconSize);
-
-                SentinelModernPaint.GlassCard(
-                    drawList,
-                    iconMinimum,
-                    iconMaximum,
-                    8f * scale,
-                    SentinelModernPalette.Violet,
-                    0.34f);
+                SentinelModernPaint.GlassCard(drawList, iconMinimum, iconMaximum, 7f * scale,
+                    SentinelModernPalette.Violet, 0.34f);
                 if (options.DrawPluginIcon is not null)
-                {
-                    options.DrawPluginIcon(new SentinelModernIconDrawContext(
-                        drawList,
-                        iconMinimum,
-                        iconMaximum,
-                        scale));
-                }
+                    options.DrawPluginIcon(new SentinelModernIconDrawContext(drawList, iconMinimum, iconMaximum, scale));
                 else if (!string.IsNullOrWhiteSpace(options.PluginGlyph))
-                {
-                    var glyphSize = ImGui.CalcTextSize(options.PluginGlyph);
-                    drawList.AddText(
-                        iconMinimum + ((new Vector2(iconSize) - glyphSize) * 0.5f),
-                        ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Text),
-                        options.PluginGlyph);
-                }
+                    DrawHeaderText(options.PluginGlyph, iconMinimum.X + (iconSize - ImGui.CalcTextSize(options.PluginGlyph).X) * 0.5f,
+                        centreY, iconMaximum.X, SentinelModernPalette.Text);
 
-                var actionCount = (options.RequestCollapse is null ? 0 : 1)
-                    + (options.RequestClose is null ? 0 : 1);
-                var actionsWidth = actionCount == 0
-                    ? 0f
-                    : (actionCount * buttonSize) + ((actionCount - 1) * buttonGap);
-                var actionsX = maximum.X - padding - actionsWidth;
-                var titleX = iconMaximum.X + (11f * scale);
-                var rightLimit = actionCount == 0 ? maximum.X - padding : actionsX - (10f * scale);
-                var textBudget = MathF.Max(0f, rightLimit - titleX);
-                var statusWidth = options.Status is { } measuredStatus
-                    ? SentinelModernStatusPill.Measure(measuredStatus, scale).X + 12f * scale : 0f;
-                var visibleTitle = FitHeaderText(options.Title,
-                    MathF.Max(0f, textBudget - MathF.Min(textBudget * 0.5f, statusWidth + 72f * scale)));
-                var titleSize = ImGui.CalcTextSize(visibleTitle);
-                drawList.AddText(
-                    new Vector2(titleX, centreY - (titleSize.Y * 0.5f)),
-                    ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Text),
-                    visibleTitle);
-                var cursorX = titleX + titleSize.X + (12f * scale);
+                var titleX = iconMaximum.X + 8f * scale;
+                var actionsX = maximum.X - padding - header.ControlWidth;
+                var rightLimit = actionsX - 5f * scale;
+                var titleWidth = DrawHeaderText(options.Title, titleX, centreY, rightLimit, SentinelModernPalette.Text);
+                var nextX = titleX + titleWidth + 8f * scale;
+                var nextBelow = minimum.X + padding;
+                var secondY = minimum.Y + header.BaseHeight + ImGui.GetFrameHeight() * 0.28f;
+
+                if (options.EnableWindowDragging && rightLimit > titleX)
+                {
+                    var dragMinimumX = options.WindowOpacity.HasValue ? titleX : MathF.Min(nextX, rightLimit);
+                    if (rightLimit - dragMinimumX >= 8f * scale)
+                    {
+                        ImGui.SetCursorScreenPos(new Vector2(dragMinimumX, minimum.Y));
+                        ImGui.InvisibleButton("##Modern2WindowDrag",
+                            new Vector2(rightLimit - dragMinimumX, header.BaseHeight));
+                        dragging = ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left);
+                        if (ImGui.IsItemHovered() && titleWidth < ImGui.CalcTextSize(options.Title).X)
+                            SentinelModernNavigationPresentation.Tooltip(options.Title, scale);
+                    }
+                }
 
                 if (options.Status is { } status)
                 {
                     var pillSize = SentinelModernStatusPill.Measure(status, scale);
-                    if (cursorX + pillSize.X <= rightLimit)
+                    var x = header.StatusBelow ? nextBelow : nextX;
+                    var y = header.StatusBelow ? secondY : centreY;
+                    if (x + pillSize.X <= (header.StatusBelow ? maximum.X - padding : rightLimit))
                     {
-                        ImGui.SetCursorScreenPos(new Vector2(cursorX, centreY - (pillSize.Y * 0.5f)));
+                        ImGui.SetCursorScreenPos(new Vector2(x, y - pillSize.Y * 0.5f));
                         SentinelModernStatusPill.Draw(status, state.Motion, scale);
-                        cursorX += pillSize.X + (12f * scale);
+                        if (header.StatusBelow) nextBelow += pillSize.X + 8f * scale;
+                        else nextX += pillSize.X + 8f * scale;
                     }
                 }
 
                 if (!string.IsNullOrWhiteSpace(options.ContextLabel))
                 {
-                    var visibleContext = FitHeaderText(options.ContextLabel, MathF.Max(0f, rightLimit - cursorX));
-                    var contextSize = ImGui.CalcTextSize(visibleContext);
-                    if (cursorX + contextSize.X <= rightLimit)
+                    if (header.ContextBelow && nextBelow + ImGui.CalcTextSize(options.ContextLabel).X > maximum.X - padding
+                        && nextBelow > minimum.X + padding)
                     {
-                        drawList.AddText(
-                            new Vector2(cursorX, centreY - (contextSize.Y * 0.5f)),
-                            ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Muted),
-                            visibleContext);
-                        cursorX += contextSize.X + (12f * scale);
+                        nextBelow = minimum.X + padding;
+                        secondY += ImGui.GetTextLineHeightWithSpacing();
                     }
-                }
 
-                if (options.EnableWindowDragging)
-                {
-                    var dragMinimumX = MathF.Min(cursorX, rightLimit);
-                    var dragWidth = MathF.Max(0f, rightLimit - dragMinimumX);
-                    if (dragWidth >= 12f * scale)
-                    {
-                        ImGui.SetCursorScreenPos(new Vector2(dragMinimumX, minimum.Y));
-                        ImGui.InvisibleButton(
-                            "##Modern2WindowDrag",
-                            new Vector2(dragWidth, size.Y));
-                        dragging = ImGui.IsItemActive()
-                            && ImGui.IsMouseDragging(ImGuiMouseButton.Left);
-                    }
+                    DrawHeaderText(options.ContextLabel, header.ContextBelow ? nextBelow : nextX,
+                        header.ContextBelow ? secondY : centreY,
+                        header.ContextBelow ? maximum.X - padding : rightLimit, SentinelModernPalette.Muted);
                 }
 
                 var actionX = actionsX;
+                if (options.WindowOpacity is { } opacity)
+                {
+                    ImGui.SetCursorScreenPos(new Vector2(actionX, centreY - ImGui.GetTextLineHeight() * 0.5f - 2f * scale));
+                    opacity.Draw(header.OpacityWidth, scale);
+                    actionX += header.OpacityWidth + 7f * scale;
+                }
                 if (options.RequestCollapse is not null)
                 {
-                    if (DrawHeaderButton(
-                            "##Modern2Collapse",
-                            options.IsCollapsed ? "up" : "down",
-                            options.CollapseTooltip,
-                            new Vector2(actionX, centreY - (buttonSize * 0.5f)),
-                            buttonSize,
-                            scale, state.Motion))
+                    if (DrawHeaderButton("##Modern2Collapse", options.IsCollapsed ? "up" : "down", options.CollapseTooltip,
+                        new Vector2(actionX, centreY - buttonSize * 0.5f), buttonSize, scale, state.Motion))
                         options.RequestCollapse();
-                    actionX += buttonSize + buttonGap;
+                    actionX += 32f * scale;
                 }
 
-                if (options.RequestClose is not null
-                    && DrawHeaderButton(
-                        "##Modern2Close",
-                        "close",
-                        options.CloseTooltip,
-                        new Vector2(actionX, centreY - (buttonSize * 0.5f)),
-                        buttonSize,
-                        scale, state.Motion))
+                if (options.RequestClose is not null && DrawHeaderButton("##Modern2Close", "close", options.CloseTooltip,
+                    new Vector2(actionX, centreY - buttonSize * 0.5f), buttonSize, scale, state.Motion))
                     options.RequestClose();
             }
             finally
@@ -380,18 +368,22 @@ public static class SentinelModernAppShell
                 ImGui.EndChild();
             }
 
-            if (dragging)
-            {
-                var mouseDelta = ImGui.GetIO().MouseDelta;
-                if (mouseDelta != Vector2.Zero)
-                    ImGui.SetWindowPos(ImGui.GetWindowPos() + mouseDelta);
-            }
+            if (dragging && ImGui.GetIO().MouseDelta is var delta && delta != Vector2.Zero)
+                ImGui.SetWindowPos(ImGui.GetWindowPos() + delta);
         }
         finally
         {
             ImGui.PopStyleVar();
             ImGui.PopStyleColor();
         }
+    }
+
+    private static float DrawHeaderText(string text, float x, float centreY, float right, Vector4 colour)
+    {
+        var visible = FitHeaderText(text, MathF.Max(0f, right - x));
+        var size = ImGui.CalcTextSize(visible);
+        ImGui.GetWindowDrawList().AddText(new Vector2(x, centreY - size.Y * 0.5f), ImGui.GetColorU32(colour), visible);
+        return size.X;
     }
 
     private static string FitHeaderText(string text, float width)

@@ -79,6 +79,88 @@ internal static class NavigationRenderTests
         }
     }
 
+    public static unsafe void MainWindowControls()
+    {
+        foreach (var scale in new[] { 0.8f, 1f, 1.5f, 2f })
+        foreach (var logicalWidth in new[] { 340f, 680f })
+        {
+            var context = ImGui.CreateContext();
+            try
+            {
+                var io = ImGui.GetIO();
+                io.IniFilename = null;
+                io.LogFilename = null;
+                io.DisplaySize = new(1600, 1200);
+                io.DeltaTime = 1f / 60f;
+                io.Fonts.AddFontDefault();
+                if (!io.Fonts.Build()) throw new Exception("Font atlas failed.");
+
+                using var style = new SentinelModernStyleScope();
+                using var state = new SentinelModernAppShellState();
+                var opacity = 1f;
+                var saved = 0;
+                var position = new Vector2(30f);
+                var actual = position;
+                var size = new Vector2(logicalWidth, 360f) * scale;
+                var settingsClicked = 0;
+                void Frame()
+                {
+                    ImGui.NewFrame();
+                    style.PushAppShell(scale);
+                    SentinelWindowOpacity.Prepare(opacity, customCanvas: true);
+                    ImGui.SetNextWindowPos(position, ImGuiCond.Once);
+                    ImGui.SetNextWindowSize(size, ImGuiCond.Always);
+                    ImGui.Begin("Main controls", SentinelModernWindowChrome.UseCustomHeader(ImGuiWindowFlags.NoSavedSettings));
+                    try
+                    {
+                        actual = ImGui.GetWindowPos();
+                        SentinelModernAppShell.Draw(new("main", "Sentinel Profiles", "profiles")
+                        {
+                            Scale = scale, PluginGlyph = "P", Layout = SentinelModernAppLayoutOptions.Compact
+                                with { HidePrimaryNavigation = true },
+                            IsCollapsed = false, EnableWindowDragging = true,
+                            RequestCollapse = () => { }, RequestClose = () => { },
+                            ContextLabel = "Profiles and Configuration",
+                            Status = new("STATUS AVAILABLE"),
+                            CanvasOpacity = opacity,
+                            WindowOpacity = new(opacity, value => opacity = value, () => saved++),
+                        }, state, [], _ => { }, () =>
+                        {
+                            SentinelStatusCard.Draw("one", "Long companion plugin name", "LOADED", SentinelCardTone.Enabled,
+                                scale, "A description which can wrap.", ["Installed version: 1.0"],
+                                new("Open settings", true, () => settingsClicked++));
+                            SentinelStatusCard.Draw("two", "Another companion plugin", "NOT INSTALLED", SentinelCardTone.Neutral, scale);
+                        });
+                    }
+                    finally { ImGui.End(); style.Pop(); }
+                    ImGui.Render();
+                    if (ImGui.GetDrawData().TotalVtxCount == 0)
+                        throw new Exception("Header or status cards produced no geometry.");
+                }
+
+                Frame();
+                var slider = position + new Vector2(size.X - 117f * scale, 24f * scale);
+                io.AddMousePosEvent(slider.X, slider.Y);
+                Frame();
+                io.AddMouseButtonEvent(0, true);
+                Frame();
+                io.AddMousePosEvent(slider.X - 20f * scale, slider.Y);
+                Frame();
+                io.AddMouseButtonEvent(0, false);
+                Frame();
+                if (opacity < SentinelWindowOpacity.Minimum || opacity >= 1f || saved != 1)
+                    throw new Exception($"Opacity slider failed to change and save once: {opacity}, {saved}.");
+                if (actual != position || settingsClicked != 0)
+                    throw new Exception("Changing opacity dragged the main window or triggered a card action.");
+            }
+            finally { ImGui.DestroyContext(context); }
+        }
+
+        if (SentinelWindowOpacity.Normalize(float.NaN) != 1f
+            || SentinelWindowOpacity.Normalize(0f) != SentinelWindowOpacity.Minimum)
+            throw new Exception("Invalid opacity did not recover to a visible window.");
+    }
+
     public static unsafe void Opacity()
     {
         var context = ImGui.CreateContext();
