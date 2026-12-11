@@ -1,4 +1,5 @@
 using System.Numerics;
+using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures;
 using Dalamud.Plugin.Services;
 
@@ -29,6 +30,7 @@ public sealed class SentinelPluginCrest(ITextureProvider? textures, string asset
         var ratio = MathF.Min(area.X / image.Width, area.Y / image.Height);
         var size = new Vector2(image.Width, image.Height) * ratio;
         var minimum = (context.Minimum + context.Maximum - size) * 0.5f;
-        context.DrawList.AddImage(image.Handle, minimum, minimum + size);
+        context.DrawList.AddImage(image.Handle, minimum, minimum + size, Vector2.Zero, Vector2.One,
+            ImGui.GetColorU32(Vector4.One));
     }
 }

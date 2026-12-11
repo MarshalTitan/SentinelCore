@@ -210,6 +210,120 @@ internal static class NavigationRenderTests
         finally { ImGui.DestroyContext(context); }
     }
 
+    public static unsafe void ForegroundOpacity()
+    {
+        var context = ImGui.CreateContext();
+        try
+        {
+            var io = ImGui.GetIO();
+            io.IniFilename = null;
+            io.LogFilename = null;
+            io.DisplaySize = new Vector2(800, 600);
+            io.DeltaTime = 1f / 60f;
+            io.Fonts.AddFontDefault();
+            if (!io.Fonts.Build()) throw new Exception("Font atlas failed.");
+            using var style = new SentinelModernStyleScope();
+            using var state = new SentinelModernAppShellState();
+            var combo = Vector2.Zero;
+            var popupRendered = false;
+            const float opacity = SentinelWindowOpacity.Minimum;
+            const float expected = 0.60f;
+
+            void Frame()
+            {
+                ImGui.NewFrame();
+                style.PushAppShell();
+                SentinelWindowOpacity.Prepare(opacity, customCanvas: true);
+                ImGui.SetNextWindowPos(new Vector2(20), ImGuiCond.Always);
+                ImGui.SetNextWindowSize(new Vector2(420, 340), ImGuiCond.Always);
+                ImGui.Begin("Foreground opacity", SentinelModernWindowChrome.UseCustomHeader(ImGuiWindowFlags.NoSavedSettings));
+                try
+                {
+                    SentinelModernAppShell.Draw(new("main", "Sentinel", "settings")
+                    {
+                        PluginGlyph = "S",
+                        CanvasOpacity = opacity,
+                        WindowOpacity = new(opacity, _ => { }, () => { }),
+                        DrawAmbientBackground = false,
+                        ReducedMotion = true,
+                        Layout = SentinelModernAppLayoutOptions.Compact with { HidePrimaryNavigation = true },
+                    }, state, [], _ => { }, () =>
+                    {
+                        if (MathF.Abs(ImGui.GetStyle().Alpha - expected) > 0.001f)
+                            throw new Exception("Controls were not drawn at 60% opacity.");
+                        var draw = ImGui.GetWindowDrawList();
+                        var start = draw.VtxBuffer.Size;
+                        var position = ImGui.GetCursorScreenPos();
+                        SentinelModernPaint.Pill(draw, position, position + new Vector2(30, 14), Vector4.One, Vector4.One);
+                        ImGui.Dummy(new Vector2(30, 14));
+                        if (!HasColour(draw, start, ImGui.GetColorU32(Vector4.One)))
+                            throw new Exception("Custom pill ignored foreground alpha.");
+
+                        ImGui.SetNextItemWidth(180);
+                        var open = ImGui.BeginCombo("##dropdown", "Choose a mode");
+                        if (!open)
+                        {
+                            combo = (ImGui.GetItemRectMin() + ImGui.GetItemRectMax()) * 0.5f;
+                            return;
+                        }
+                        try
+                        {
+                            if (MathF.Abs(ImGui.GetStyle().Alpha - expected) > 0.001f)
+                                throw new Exception("Dropdown lost the main window opacity scope.");
+                            ImGui.Selectable("Default");
+                            var popup = ImGui.GetWindowDrawList();
+                            var colour = ImGui.GetColorU32(ImGuiCol.PopupBg);
+                            popupRendered |= HasColour(popup, 0, colour);
+                        }
+                        finally { ImGui.EndCombo(); }
+                    });
+                    if (ImGui.GetStyle().Alpha != 1f)
+                        throw new Exception("Foreground opacity leaked beyond the main shell.");
+                }
+                finally { ImGui.End(); style.Pop(); }
+                ImGui.Render();
+            }
+
+            Frame();
+            io.AddMousePosEvent(combo.X, combo.Y);
+            Frame();
+            io.AddMouseButtonEvent(0, true);
+            Frame();
+            io.AddMouseButtonEvent(0, false);
+            Frame();
+            Frame();
+            if (!popupRendered)
+                throw new Exception("Dropdown background was not drawn with foreground opacity.");
+
+            ImGui.NewFrame();
+            using (SentinelWindowOpacity.PushForeground(opacity))
+            {
+                SentinelWindowOpacity.Prepare(opacity, customCanvas: false);
+                ImGui.SetNextWindowSize(new Vector2(320, 240), ImGuiCond.Always);
+                ImGui.Begin("Classic main opacity", ImGuiWindowFlags.NoSavedSettings);
+                try
+                {
+                    if (MathF.Abs(ImGui.GetStyle().Alpha - expected) > 0.001f)
+                        throw new Exception("Classic controls were not drawn at 60% opacity.");
+                    var background = ImGui.ColorConvertFloat4ToU32(
+                        SentinelModernPaint.WithAlpha(ImGui.GetStyle().Colors[(int)ImGuiCol.WindowBg], opacity));
+                    if (!HasColour(ImGui.GetWindowDrawList(), 0, background))
+                        throw new Exception("Classic window background was not drawn at 20% opacity.");
+                }
+                finally { ImGui.End(); }
+            }
+            ImGui.Render();
+        }
+        finally { ImGui.DestroyContext(context); }
+
+        static bool HasColour(ImDrawListPtr draw, int start, uint colour)
+        {
+            for (var i = start; i < draw.VtxBuffer.Size; i++)
+                if (draw.VtxBuffer[i].Col == colour) return true;
+            return false;
+        }
+    }
+
     private static unsafe void Render(float scale, float fontScale, Vector2 logicalSize)
     {
         var context = ImGui.CreateContext();

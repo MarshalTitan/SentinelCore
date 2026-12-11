@@ -19,6 +19,7 @@ var tests = new (string Name, Action Run)[]
     ("native rail-free shell layout and header input", NavigationRenderTests.Compact),
     ("native status cards and main-window opacity input", NavigationRenderTests.MainWindowControls),
     ("native translucent canvas and opaque foreground", NavigationRenderTests.Opacity),
+    ("native dropdown and custom control opacity", NavigationRenderTests.ForegroundOpacity),
 };
 
 var failures = new List<string>();

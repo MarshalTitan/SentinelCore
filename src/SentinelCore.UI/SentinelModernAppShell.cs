@@ -70,7 +70,7 @@ public readonly record struct SentinelModernAppShellOptions(
     /// <summary>
     /// Opacity of the painted application canvas and ambient decoration. For a translucent
     /// canvas, the consumer must also make its native top-level window background transparent
-    /// before Begin. Header, navigation, content and controls retain their normal styling.
+    /// before Begin. Use WindowOpacity to also fade navigation, content and controls.
     /// </summary>
     public float CanvasOpacity { get; init; } = 1f;
 
@@ -121,6 +121,7 @@ public static class SentinelModernAppShell
             drawActionDock is not null,
             layoutOptions);
         var maximum = origin + available;
+        var headerSize = new Vector2(available.X, layout.HeaderHeight);
 
         DrawApplicationSurface(origin, maximum, options.Scale, options.SurfaceStyle, options.CanvasOpacity);
 
@@ -135,10 +136,12 @@ public static class SentinelModernAppShell
                 options.ReducedMotion);
         }
 
+        DrawHeaderSurface(headerOptions, origin, origin + headerSize);
+        using var foreground = SentinelWindowOpacity.PushForeground(options.WindowOpacity?.Value ?? 1f);
         ImGui.PushID(options.Id);
         try
         {
-            DrawHeader(headerOptions, state, origin, new Vector2(available.X, layout.HeaderHeight), header);
+            DrawHeader(headerOptions, state, origin, headerSize, header);
 
             var bodyTop = origin.Y + layout.HeaderHeight;
             var railMinimum = new Vector2(origin.X, bodyTop);
@@ -245,6 +248,19 @@ public static class SentinelModernAppShell
         return new HeaderLayout(height * scale, extra, controls, opacityWidth, statusBelow, contextBelow);
     }
 
+    private static void DrawHeaderSurface(SentinelModernAppShellOptions options, Vector2 minimum, Vector2 maximum)
+    {
+        var drawList = ImGui.GetWindowDrawList();
+        var unified = options.SurfaceStyle == SentinelModernAppSurfaceStyle.Unified;
+        SentinelModernPaint.GradientSurface(
+            drawList, minimum, maximum,
+            SentinelModernPaint.WithAlpha(SentinelModernPalette.SurfaceGlassTop,
+                (unified ? 0.34f : 0.84f) * options.CanvasOpacity),
+            SentinelModernPaint.WithAlpha(SentinelModernPalette.SurfaceGlassBottom,
+                (unified ? 0.42f : 0.88f) * options.CanvasOpacity),
+            9f * options.Scale);
+    }
+
     private static void DrawHeader(
         SentinelModernAppShellOptions options,
         SentinelModernAppShellState state,
@@ -256,13 +272,6 @@ public static class SentinelModernAppShell
         var scale = options.Scale;
         var drawList = ImGui.GetWindowDrawList();
         var unified = options.SurfaceStyle == SentinelModernAppSurfaceStyle.Unified;
-        SentinelModernPaint.GradientSurface(
-            drawList, minimum, maximum,
-            SentinelModernPaint.WithAlpha(SentinelModernPalette.SurfaceGlassTop,
-                (unified ? 0.34f : 0.84f) * options.CanvasOpacity),
-            SentinelModernPaint.WithAlpha(SentinelModernPalette.SurfaceGlassBottom,
-                (unified ? 0.42f : 0.88f) * options.CanvasOpacity),
-            9f * scale);
         SentinelModernPaint.Hairline(drawList,
             new Vector2(minimum.X, maximum.Y - 0.5f), new Vector2(maximum.X, maximum.Y - 0.5f),
             SentinelModernPaint.WithAlpha(SentinelModernPalette.Border, unified ? 0.38f : 0.62f));
@@ -415,14 +424,14 @@ public static class SentinelModernAppShell
         var draw = ImGui.GetWindowDrawList();
         var maximum = minimum + new Vector2(size);
         if (hover > 0.001f)
-            draw.AddRectFilled(minimum, maximum, ImGui.ColorConvertFloat4ToU32(
+            draw.AddRectFilled(minimum, maximum, ImGui.GetColorU32(
                 SentinelModernPaint.WithAlpha(glyph == "close" ? SentinelModernPalette.Error : SentinelModernPalette.Accent,
                     0.22f * hover)), size * 0.5f);
         if (focused)
-            draw.AddRect(minimum, maximum, ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Accent),
+            draw.AddRect(minimum, maximum, ImGui.GetColorU32(SentinelModernPalette.Accent),
                 size * 0.5f, ImDrawFlags.None, 1.5f * scale);
         var center = minimum + new Vector2(size * 0.5f);
-        var colour = ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Text);
+        var colour = ImGui.GetColorU32(SentinelModernPalette.Text);
         if (glyph == "close")
         {
             var half = 5f * scale;
@@ -521,7 +530,7 @@ public static class SentinelModernAppShell
             ImGui.GetWindowDrawList().AddRectFilled(
                 minimum,
                 maximum,
-                ImGui.ColorConvertFloat4ToU32(SentinelModernPaint.WithAlpha(
+                ImGui.GetColorU32(SentinelModernPaint.WithAlpha(
                     SentinelModernPalette.SurfaceGlassBottom,
                     0.14f)));
         }
