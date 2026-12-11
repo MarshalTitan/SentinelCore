@@ -26,12 +26,12 @@ public static class SentinelModernDisclosure
         var colour = accent ? SentinelModernPalette.Accent : SentinelModernPalette.Text;
         if (ImGui.IsItemHovered() || SentinelModernNavigationPresentation.HasVisibleNavigationFocus())
             draw.AddRectFilled(minimum, minimum + size,
-                ImGui.ColorConvertFloat4ToU32(SentinelModernPaint.WithAlpha(SentinelModernPalette.Accent, 0.12f)), 8f * scale);
+                ImGui.GetColorU32(SentinelModernPaint.WithAlpha(SentinelModernPalette.Accent, 0.12f)), 8f * scale);
         if (SentinelModernNavigationPresentation.HasVisibleNavigationFocus())
-            draw.AddRect(minimum, minimum + size, ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Accent),
+            draw.AddRect(minimum, minimum + size, ImGui.GetColorU32(SentinelModernPalette.Accent),
                 8f * scale, ImDrawFlags.None, scale);
         var center = minimum + new Vector2(10f * scale, size.Y * 0.5f);
-        var packed = ImGui.ColorConvertFloat4ToU32(colour);
+        var packed = ImGui.GetColorU32(colour);
         if (expanded) SentinelModernNavigationPresentation.Chevron(draw, center, 8f * scale, packed, false);
         else
         {

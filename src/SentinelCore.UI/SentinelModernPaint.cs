@@ -205,10 +205,10 @@ public static class SentinelModernPaint
         return Vector4.Lerp(colour, new Vector4(1f, 1f, 1f, colour.W), amount);
     }
 
-    private static uint Colour(Vector4 colour) => ImGui.ColorConvertFloat4ToU32(colour);
+    private static uint Colour(Vector4 colour) => ImGui.GetColorU32(colour);
 
     private static uint Opaque(Vector4 colour)
-        => Colour(new Vector4(colour.X, colour.Y, colour.Z, 1f));
+        => ImGui.ColorConvertFloat4ToU32(new Vector4(colour.X, colour.Y, colour.Z, 1f));
 
     private static void ValidateRectangle(Vector2 minimum, Vector2 maximum)
     {

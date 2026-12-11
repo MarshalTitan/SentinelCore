@@ -25,7 +25,7 @@ public static class SentinelStatusCard
         var primaryWidth = primary is { } first ? ButtonWidth(first.Label) : 0f;
         var secondaryWidth = secondary is { } second ? ButtonWidth(second.Label) + gap : 0f;
         var actionsWidth = primaryWidth + secondaryWidth;
-        var statusWidth = StatusWidth(status, scale);
+        var statusWidth = StatusWidth(status, tone, scale);
         var nameWidth = ImGui.CalcTextSize(name).X;
         var actionsOnFirstLine = actionsWidth == 0 || nameWidth + statusWidth + 2 * gap + actionsWidth <= available;
         var statusOnFirstLine = nameWidth + gap + statusWidth <= available
@@ -45,7 +45,7 @@ public static class SentinelStatusCard
             Wrapped(name, content.X + titleWidth);
             if (statusOnFirstLine)
                 ImGui.SameLine(0f, gap);
-            DrawStatus(status, tint, scale, right - (actionsOnFirstLine && actionsWidth > 0 ? actionsWidth + gap : 0f));
+            DrawStatus(status, tone, tint, scale, right - (actionsOnFirstLine && actionsWidth > 0 ? actionsWidth + gap : 0f));
 
             if (actionsOnFirstLine && primary is { } inline)
             {
@@ -122,8 +122,8 @@ public static class SentinelStatusCard
     private static float ButtonWidth(string label)
         => ImGui.CalcTextSize(label).X + 2 * ImGui.GetStyle().FramePadding.X;
 
-    private static float StatusWidth(string status, float scale)
-        => ImGui.CalcTextSize(status).X + 12f * scale;
+    private static float StatusWidth(string status, SentinelCardTone tone, float scale)
+        => ImGui.CalcTextSize(status).X + (tone == SentinelCardTone.Enabled ? 25f : 12f) * scale;
 
     private static void Wrapped(string text, float right)
     {
@@ -132,12 +132,27 @@ public static class SentinelStatusCard
         ImGui.PopTextWrapPos();
     }
 
-    private static void DrawStatus(string status, Vector4 tint, float scale, float right)
+    private static void DrawStatus(string status, SentinelCardTone tone, Vector4 tint, float scale, float right)
     {
         var cursor = ImGui.GetCursorScreenPos();
-        ImGui.GetWindowDrawList().AddCircleFilled(cursor + new Vector2(3f * scale, ImGui.GetTextLineHeight() * 0.5f),
+        var draw = ImGui.GetWindowDrawList();
+        var height = ImGui.GetTextLineHeight();
+        var width = StatusWidth(status, tone, scale);
+        if (tone == SentinelCardTone.Enabled && cursor.X + width <= right)
+        {
+            var inset = 2f * scale;
+            SentinelModernPaint.Pill(draw, cursor - new Vector2(0, inset), cursor + new Vector2(width, height + inset),
+                SentinelModernPaint.WithAlpha(tint, 0.16f), SentinelModernPaint.WithAlpha(tint, 0.46f));
+            SentinelModernPaint.StatusDot(draw, cursor + new Vector2(9f * scale, height * 0.5f),
+                2.5f * scale, tint, 0.26f);
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 18f * scale);
+        }
+        else
+        {
+            draw.AddCircleFilled(cursor + new Vector2(3f * scale, height * 0.5f),
             2.5f * scale, ImGui.GetColorU32(tint));
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 12f * scale);
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 12f * scale);
+        }
         ImGui.PushStyleColor(ImGuiCol.Text, tint);
         Wrapped(status, right);
         ImGui.PopStyleColor();

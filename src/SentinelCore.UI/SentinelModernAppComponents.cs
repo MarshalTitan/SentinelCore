@@ -71,12 +71,12 @@ public static class SentinelModernIconRail
         var drawList = ImGui.GetWindowDrawList();
 
         drawList.AddRectFilled(indicatorMinimum, indicatorMaximum,
-            ImGui.ColorConvertFloat4ToU32(SentinelModernPaint.WithAlpha(SentinelModernPalette.Accent, 0.22f)),
+            ImGui.GetColorU32(SentinelModernPaint.WithAlpha(SentinelModernPalette.Accent, 0.22f)),
             buttonSize * 0.5f);
         drawList.AddRectFilled(
             new Vector2(origin.X, indicatorMinimum.Y + (buttonSize * 0.25f)),
             new Vector2(origin.X + (3f * scale), indicatorMinimum.Y + (buttonSize * 0.75f)),
-            ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Accent),
+            ImGui.GetColorU32(SentinelModernPalette.Accent),
             2f * scale);
 
         string? clickedId = null;
@@ -115,7 +115,7 @@ public static class SentinelModernIconRail
                 drawList.AddRectFilled(
                     minimum,
                     maximum,
-                    ImGui.ColorConvertFloat4ToU32(SentinelModernPaint.WithAlpha(
+                    ImGui.GetColorU32(SentinelModernPaint.WithAlpha(
                         SentinelModernPalette.SurfaceHover,
                         0.62f * hover)),
                     buttonSize * 0.5f);
@@ -123,7 +123,7 @@ public static class SentinelModernIconRail
 
             if (focused)
                 drawList.AddRect(minimum, maximum,
-                    ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Accent), buttonSize * 0.5f,
+                    ImGui.GetColorU32(SentinelModernPalette.Accent), buttonSize * 0.5f,
                     ImDrawFlags.None, 1.5f * scale);
 
             var iconColour = !item.Enabled
@@ -145,7 +145,7 @@ public static class SentinelModernIconRail
                 var iconSize = ImGui.CalcTextSize(item.Icon!);
                 drawList.AddText(
                     minimum + ((new Vector2(buttonSize) - iconSize) * 0.5f),
-                    ImGui.ColorConvertFloat4ToU32(iconColour),
+                    ImGui.GetColorU32(iconColour),
                     item.Icon!);
             }
 
@@ -301,7 +301,7 @@ public static class SentinelModernSecondaryNavigation
             var fill = selected
                 ? SentinelModernPalette.NavigationSelected
                 : SentinelModernPaint.WithAlpha(SentinelModernPalette.SurfaceHover, 0.58f * hover);
-            drawList.AddRectFilled(minimum, maximum, ImGui.ColorConvertFloat4ToU32(fill), height * 0.5f);
+            drawList.AddRectFilled(minimum, maximum, ImGui.GetColorU32(fill), height * 0.5f);
         }
 
         if (selected)
@@ -309,12 +309,12 @@ public static class SentinelModernSecondaryNavigation
             drawList.AddRectFilled(
                 minimum,
                 new Vector2(minimum.X + (3f * scale), maximum.Y),
-                ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Accent),
+                ImGui.GetColorU32(SentinelModernPalette.Accent),
                 2f * scale);
         }
 
         if (SentinelModernNavigationPresentation.HasVisibleNavigationFocus())
-            drawList.AddRect(minimum, maximum, ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Accent),
+            drawList.AddRect(minimum, maximum, ImGui.GetColorU32(SentinelModernPalette.Accent),
                 height * 0.5f, ImDrawFlags.None, scale);
         var labelSize = ImGui.CalcTextSize(label, false, labelWidth);
         var colour = selected ? SentinelModernPalette.Text : SentinelModernPalette.Muted;
@@ -323,14 +323,14 @@ public static class SentinelModernSecondaryNavigation
         {
             var iconSize = ImGui.CalcTextSize(icon);
             var iconPosition = new Vector2(labelX, minimum.Y + ((height - iconSize.Y) * 0.5f));
-            drawList.AddText(iconPosition, ImGui.ColorConvertFloat4ToU32(colour), icon);
+            drawList.AddText(iconPosition, ImGui.GetColorU32(colour), icon);
             labelX += iconSize.X + (9f * scale);
         }
 
         drawList.AddText(
             ImGui.GetFont(), ImGui.GetFontSize(),
             new Vector2(labelX, minimum.Y + ((height - labelSize.Y) * 0.5f)),
-            ImGui.ColorConvertFloat4ToU32(colour), label, labelWidth);
+            ImGui.GetColorU32(colour), label, labelWidth);
         return clicked;
     }
 }
@@ -399,7 +399,7 @@ public static class SentinelModernStatusPill
         var textSize = ImGui.CalcTextSize(options.Text);
         drawList.AddText(
             new Vector2(minimum.X + (20f * scale), centreY - (textSize.Y * 0.5f)),
-            ImGui.ColorConvertFloat4ToU32(colour),
+            ImGui.GetColorU32(colour),
             options.Text);
         ImGui.Dummy(size);
         if (!string.IsNullOrWhiteSpace(options.Tooltip) && ImGui.IsItemHovered())
@@ -635,7 +635,7 @@ public static class SentinelModernSettingsRow
                 var textPosition = minimum + layout.TextOffset;
                 drawList.AddText(
                     textPosition,
-                    ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Text),
+                    ImGui.GetColorU32(SentinelModernPalette.Text),
                     label);
                 if (hasDescription)
                 {
@@ -646,7 +646,7 @@ public static class SentinelModernSettingsRow
                         ImGui.GetFont(),
                         ImGui.GetFontSize(),
                         new Vector2(textPosition.X, descriptionY),
-                        ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Muted),
+                        ImGui.GetColorU32(SentinelModernPalette.Muted),
                         description!,
                         layout.TextWidth);
                 }
@@ -729,7 +729,7 @@ public static class SentinelModernSwitch
             drawList.AddRectFilled(
                 minimum,
                 maximum,
-                ImGui.ColorConvertFloat4ToU32(SentinelModernPaint.WithAlpha(
+                ImGui.GetColorU32(SentinelModernPaint.WithAlpha(
                     SentinelModernPalette.SurfaceHover,
                     0.42f * hover)),
                 8f * scale);
@@ -738,7 +738,7 @@ public static class SentinelModernSwitch
         var labelSize = ImGui.CalcTextSize(label);
         drawList.AddText(
             new Vector2(minimum.X + (6f * scale), minimum.Y + ((height - labelSize.Y) * 0.5f)),
-            ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Text),
+            ImGui.GetColorU32(SentinelModernPalette.Text),
             label);
 
         var trackSize = new Vector2(42f, 22f) * scale;
@@ -757,7 +757,7 @@ public static class SentinelModernSwitch
         drawList.AddRectFilled(
             trackMinimum,
             trackMaximum,
-            ImGui.ColorConvertFloat4ToU32(trackColour),
+            ImGui.GetColorU32(trackColour),
             trackSize.Y * 0.5f);
 
         var knobRadius = 8f * scale;
@@ -766,7 +766,7 @@ public static class SentinelModernSwitch
         drawList.AddCircleFilled(
             new Vector2(knobX, trackMinimum.Y + (trackSize.Y * 0.5f)),
             knobRadius,
-            ImGui.ColorConvertFloat4ToU32(Vector4.Lerp(
+            ImGui.GetColorU32(Vector4.Lerp(
                 SentinelModernPalette.ToggleKnobOff,
                 SentinelModernPalette.ToggleKnobOn,
                 valueProgress)),

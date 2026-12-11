@@ -49,7 +49,7 @@ public static class SentinelModernNavigation
                 ImGui.GetWindowDrawList().AddRectFilled(
                     minimum,
                     new Vector2(minimum.X + (4f * scale), maximum.Y),
-                    ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Accent),
+                    ImGui.GetColorU32(SentinelModernPalette.Accent),
                     3f * scale);
             }
 
@@ -110,14 +110,14 @@ public static class SentinelModernControls
             drawList.AddRectFilled(
                 origin,
                 origin + new Vector2(width, rowHeight),
-                ImGui.ColorConvertFloat4ToU32(new Vector4(0.10f, 0.14f, 0.25f, 0.58f)),
+                ImGui.GetColorU32(new Vector4(0.10f, 0.14f, 0.25f, 0.58f)),
                 7f * scale);
         }
 
         var textSize = ImGui.CalcTextSize(label);
         drawList.AddText(
             origin + new Vector2(4f * scale, (rowHeight - textSize.Y) * 0.5f),
-            ImGui.ColorConvertFloat4ToU32(SentinelModernPalette.Text),
+            ImGui.GetColorU32(SentinelModernPalette.Text),
             label);
 
         var trackMin = origin + new Vector2(
@@ -127,7 +127,7 @@ public static class SentinelModernControls
         drawList.AddRectFilled(
             trackMin,
             trackMax,
-            ImGui.ColorConvertFloat4ToU32(
+            ImGui.GetColorU32(
                 value ? SentinelModernPalette.Accent : SentinelModernPalette.ToggleOff),
             trackHeight * 0.5f);
 
@@ -137,7 +137,7 @@ public static class SentinelModernControls
         drawList.AddCircleFilled(
             knobCenter,
             7f * scale,
-            ImGui.ColorConvertFloat4ToU32(
+            ImGui.GetColorU32(
                 value ? SentinelModernPalette.ToggleKnobOn : SentinelModernPalette.ToggleKnobOff),
             24);
 
@@ -232,16 +232,16 @@ public static class SentinelModernUi
         drawList.AddRectFilled(
             minimum,
             maximum,
-            ImGui.ColorConvertFloat4ToU32(WithAlpha(toneColour, 0.58f)),
+            ImGui.GetColorU32(WithAlpha(toneColour, 0.58f)),
             size.Y * 0.5f);
         drawList.AddRectFilled(
             minimum + new Vector2(1f, 1f) * scale,
             maximum - new Vector2(1f, 1f) * scale,
-            ImGui.ColorConvertFloat4ToU32(WithAlpha(SentinelModernPalette.SurfaceRaised, 0.96f)),
+            ImGui.GetColorU32(WithAlpha(SentinelModernPalette.SurfaceRaised, 0.96f)),
             (size.Y * 0.5f) - scale);
         drawList.AddText(
             minimum + padding,
-            ImGui.ColorConvertFloat4ToU32(toneColour),
+            ImGui.GetColorU32(toneColour),
             text);
         ImGui.Dummy(size);
         return size;
