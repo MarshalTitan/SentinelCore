@@ -86,8 +86,8 @@ public static class SentinelStatusCard
                 : Vector4.Lerp(SentinelModernPalette.Surface, tint, 0.13f);
             var border = tone == SentinelCardTone.Neutral ? SentinelModernPalette.Border
                 : Vector4.Lerp(SentinelModernPalette.Border, tint, 0.36f);
-            drawList.AddRectFilled(minimum, maximum, ImGui.GetColorU32(fill), 6f * scale);
-            drawList.AddRect(minimum, maximum, ImGui.GetColorU32(border), 6f * scale);
+            drawList.AddRectFilled(minimum, maximum, ImGui.GetColorU32(SentinelWindowOpacity.Background(fill)), 6f * scale);
+            drawList.AddRect(minimum, maximum, ImGui.GetColorU32(SentinelWindowOpacity.Background(border)), 6f * scale);
             drawList.ChannelsSetCurrent(1);
 
             if (details is { Count: > 0 } && ImGui.IsWindowHovered() &&

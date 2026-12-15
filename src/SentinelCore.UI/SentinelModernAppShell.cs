@@ -458,12 +458,12 @@ public static class SentinelModernAppShell
             ImGui.GetWindowDrawList(),
             minimum,
             maximum,
-            SentinelModernPaint.WithAlpha(
+            SentinelWindowOpacity.Background(SentinelModernPaint.WithAlpha(
                 SentinelModernPalette.SurfaceRail,
-                unified ? 0.34f : 0.94f),
-            SentinelModernPaint.WithAlpha(
+                unified ? 0.34f : 0.94f)),
+            SentinelWindowOpacity.Background(SentinelModernPaint.WithAlpha(
                 SentinelModernPalette.Canvas,
-                unified ? 0.18f : 0.92f),
+                unified ? 0.18f : 0.92f)),
             0f);
         SentinelModernPaint.Hairline(
             ImGui.GetWindowDrawList(),
@@ -602,12 +602,12 @@ public static class SentinelModernAppShell
             ImGui.GetWindowDrawList(),
             minimum,
             maximum,
-            SentinelModernPaint.WithAlpha(
+            SentinelWindowOpacity.Background(SentinelModernPaint.WithAlpha(
                 SentinelModernPalette.SurfaceDock,
-                surfaceStyle == SentinelModernAppSurfaceStyle.Unified ? 0.58f : 0.98f),
-            SentinelModernPaint.WithAlpha(
+                surfaceStyle == SentinelModernAppSurfaceStyle.Unified ? 0.58f : 0.98f)),
+            SentinelWindowOpacity.Background(SentinelModernPaint.WithAlpha(
                 SentinelModernPalette.Canvas,
-                surfaceStyle == SentinelModernAppSurfaceStyle.Unified ? 0.52f : 0.98f),
+                surfaceStyle == SentinelModernAppSurfaceStyle.Unified ? 0.52f : 0.98f)),
             9f * scale);
         SentinelModernPaint.Hairline(
             ImGui.GetWindowDrawList(),

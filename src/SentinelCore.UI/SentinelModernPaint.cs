@@ -47,17 +47,19 @@ public static class SentinelModernPaint
     {
         ValidateUnit(accentStrength, nameof(accentStrength));
         var tint = accent ?? SentinelModernPalette.Accent;
+        var factor = SentinelWindowOpacity.Background(Vector4.One).W;
         if (elevated)
-            DropShadow(drawList, minimum, maximum, rounding, 8f, 0.34f);
+            DropShadow(drawList, minimum, maximum, rounding, 8f, 0.34f * factor);
 
         var top = Vector4.Lerp(SentinelModernPalette.SurfaceGlassTop, tint, accentStrength * 0.24f);
         var bottom = Vector4.Lerp(SentinelModernPalette.SurfaceGlassBottom, tint, accentStrength * 0.12f);
-        GradientSurface(drawList, minimum, maximum, top, bottom, rounding);
-        TopHighlight(drawList, minimum, maximum, rounding);
+        GradientSurface(drawList, minimum, maximum, SentinelWindowOpacity.Background(top),
+            SentinelWindowOpacity.Background(bottom), rounding);
+        TopHighlight(drawList, minimum, maximum, rounding, factor);
         drawList.AddRect(
             minimum,
             maximum,
-            Colour(Vector4.Lerp(SentinelModernPalette.Border, tint, accentStrength * 0.55f)),
+            Colour(SentinelWindowOpacity.Background(Vector4.Lerp(SentinelModernPalette.Border, tint, accentStrength * 0.55f))),
             rounding,
             ImDrawFlags.RoundCornersAll,
             1f);
