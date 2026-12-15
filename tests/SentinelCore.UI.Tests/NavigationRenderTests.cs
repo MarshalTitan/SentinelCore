@@ -152,6 +152,32 @@ internal static class NavigationRenderTests
                     throw new Exception($"Opacity slider failed to change and save once: {opacity}, {saved}.");
                 if (actual != position || settingsClicked != 0)
                     throw new Exception("Changing opacity dragged the main window or triggered a card action.");
+
+                void TypePercent(string digits)
+                {
+                    io.AddKeyEvent(ImGuiKey.ModCtrl, true);
+                    Frame();
+                    io.AddMouseButtonEvent(0, true);
+                    Frame();
+                    io.AddMouseButtonEvent(0, false);
+                    io.AddKeyEvent(ImGuiKey.ModCtrl, false);
+                    Frame();
+                    foreach (var digit in digits) io.AddInputCharacter(digit);
+                    Frame();
+                    io.AddKeyEvent(ImGuiKey.Enter, true);
+                    Frame();
+                    io.AddKeyEvent(ImGuiKey.Enter, false);
+                    Frame();
+                }
+                TypePercent("37");
+                if (opacity != 0.37f || saved != 2 || actual != position || settingsClicked != 0)
+                    throw new Exception($"Ctrl+click did not commit 37% exactly once: {opacity}, {saved}.");
+                TypePercent("9");
+                if (opacity != SentinelWindowOpacity.Minimum || saved != 3)
+                    throw new Exception($"Typed opacity bypassed minimum: {opacity}, {saved}.");
+                TypePercent("110");
+                if (opacity != 1f || saved != 4)
+                    throw new Exception($"Typed opacity bypassed maximum: {opacity}, {saved}.");
             }
             finally { ImGui.DestroyContext(context); }
         }
@@ -224,6 +250,7 @@ internal static class NavigationRenderTests
             if (!io.Fonts.Build()) throw new Exception("Font atlas failed.");
             using var style = new SentinelModernStyleScope();
             using var state = new SentinelModernAppShellState();
+            using var motion = new SentinelModernMotion();
             var combo = Vector2.Zero;
             var popupRendered = false;
             const float opacity = SentinelWindowOpacity.Minimum;
@@ -254,6 +281,32 @@ internal static class NavigationRenderTests
                         var draw = ImGui.GetWindowDrawList();
                         var start = draw.VtxBuffer.Size;
                         var position = ImGui.GetCursorScreenPos();
+                        var passive = SentinelWindowOpacity.Background(Vector4.One);
+                        if (ImGui.GetColorU32(passive) != ImGui.ColorConvertFloat4ToU32(new Vector4(1, 1, 1, opacity)))
+                            throw new Exception("Settings surfaces must fade at the full rate.");
+                        SentinelModernPaint.GlassCard(draw, position, position + new Vector2(180, 32), 5f);
+                        var surfaceAlpha = MathF.Max(SentinelModernPalette.SurfaceGlassTop.W, SentinelModernPalette.SurfaceGlassBottom.W);
+                        var alpha = ImGui.ColorConvertFloat4ToU32(new Vector4(1, 1, 1, surfaceAlpha * opacity)) >> 24;
+                        var foundSurface = false;
+                        for (var i = start; i < draw.VtxBuffer.Size; i++)
+                            foundSurface |= (draw.VtxBuffer[i].Col >> 24) == alpha;
+                        if (!foundSurface) throw new Exception("Settings row did not use background opacity.");
+
+                        motion.BeginFrame(io.DeltaTime, true);
+                        foreach (var enabled in new[] { false, true })
+                        {
+                            start = draw.VtxBuffer.Size;
+                            var toggle = enabled;
+                            SentinelModernSwitch.Draw(enabled ? "on" : "off", "Enabled", ref toggle, motion);
+                            if (!HasColour(draw, start, ImGui.GetColorU32(enabled ? SentinelModernPalette.Accent : SentinelModernPalette.ToggleOff)))
+                                throw new Exception("Switch track lost foreground opacity.");
+                        }
+                        start = draw.VtxBuffer.Size;
+                        ImGui.Button("Enable");
+                        if (!HasColour(draw, start, ImGui.GetColorU32(ImGuiCol.Button)))
+                            throw new Exception("Action button lost foreground opacity.");
+                        start = draw.VtxBuffer.Size;
+                        position = ImGui.GetCursorScreenPos();
                         SentinelModernPaint.Pill(draw, position, position + new Vector2(30, 14), Vector4.One, Vector4.One);
                         ImGui.Dummy(new Vector2(30, 14));
                         if (!HasColour(draw, start, ImGui.GetColorU32(Vector4.One)))
@@ -277,7 +330,7 @@ internal static class NavigationRenderTests
                         }
                         finally { ImGui.EndCombo(); }
                     });
-                    if (ImGui.GetStyle().Alpha != 1f)
+                    if (ImGui.GetStyle().Alpha != 1f || SentinelWindowOpacity.Background(Vector4.One) != Vector4.One)
                         throw new Exception("Foreground opacity leaked beyond the main shell.");
                 }
                 finally { ImGui.End(); style.Pop(); }

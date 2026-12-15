@@ -14,24 +14,43 @@ public readonly record struct SentinelWindowOpacity(float Value, Action<float> C
 
     public static float ForegroundOpacity(float value) => (1f + Normalize(value)) * 0.5f;
 
+    // ImGui applies style.Alpha to every vertex, including custom draw-list surfaces.
+    // Adjust passive fills by the remaining factor only. Keep the foreground factor
+    // for native and custom buttons, switch tracks, menu items and popup backgrounds.
+    [ThreadStatic] private static float? surfaceFactor;
+    private static readonly ImGuiCol[] SurfaceColours =
+        [ImGuiCol.ChildBg, ImGuiCol.TableRowBg, ImGuiCol.TableRowBgAlt, ImGuiCol.TableHeaderBg, ImGuiCol.ScrollbarBg];
+
+    public static Vector4 Background(Vector4 colour)
+        => colour with { W = colour.W * (surfaceFactor ?? 1f) };
+
     /// <summary>Scope to the main window and any controls, menus or popups it draws.</summary>
-    public static ForegroundScope PushForeground(float value) => new(ForegroundOpacity(value));
+    public static ForegroundScope PushForeground(float value) => new(Normalize(value));
 
     public readonly struct ForegroundScope : IDisposable
     {
         private readonly bool pushed;
+        private readonly float? previousFactor;
 
         internal ForegroundScope(float opacity)
         {
             pushed = opacity < 1f;
-            if (pushed)
-                ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * opacity);
+            previousFactor = surfaceFactor;
+            if (!pushed) return;
+
+            var foreground = ForegroundOpacity(opacity);
+            surfaceFactor = opacity / foreground;
+            ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * foreground);
+            foreach (var colour in SurfaceColours)
+                ImGui.PushStyleColor(colour, Background(ImGui.GetStyle().Colors[(int)colour]));
         }
 
         public void Dispose()
         {
-            if (pushed)
-                ImGui.PopStyleVar();
+            if (!pushed) return;
+            ImGui.PopStyleColor(SurfaceColours.Length);
+            ImGui.PopStyleVar();
+            surfaceFactor = previousFactor;
         }
     }
 
@@ -50,12 +69,12 @@ public readonly record struct SentinelWindowOpacity(float Value, Action<float> C
         {
             ImGui.SetNextItemWidth(width);
             if (ImGui.SliderInt("##SentinelWindowOpacity", ref percent, MinimumPercent, 100, "%d%%",
-                    ImGuiSliderFlags.NoInput))
-                Change(percent / 100f);
+                    ImGuiSliderFlags.AlwaysClamp))
+                Change(Math.Clamp(percent, MinimumPercent, 100) / 100f);
             if (ImGui.IsItemDeactivatedAfterEdit())
                 Save();
             if (ImGui.IsItemHovered() || SentinelModernNavigationPresentation.HasVisibleNavigationFocus())
-                ImGui.SetTooltip($"Background {percent}% · Controls {(100 + percent) / 2f:0.#}%");
+                ImGui.SetTooltip($"Background {percent}% · Controls {(100 + percent) / 2f:0.#}%\nDrag or Ctrl+click to type a whole percentage ({MinimumPercent}–100).");
         }
         finally
         {
