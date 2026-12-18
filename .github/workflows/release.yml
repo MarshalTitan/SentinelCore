@@ -103,7 +103,7 @@ jobs:
             Write-Host 'Exact-source release already exists; assets left immutable.'
           }
           else {
-            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Adds scoped charcoal and emerald controls, real Lato regular and bold faces, saved text sizing, flexible dashboards and local zone and hunt manifests. Keeps Modern 2 and existing assembly bindings.'
+            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Adds local diagnostic signals, standalone Obsidian and Modern 2 windows, and optional Hub endpoints. Existing assembly bindings remain unchanged.'
             if ($LASTEXITCODE -ne 0) { throw 'Release creation failed.' }
           }
 

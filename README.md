@@ -14,9 +14,15 @@ until they are deliberately migrated in separate, tested work.
 | `MarshalTitan.SentinelCore.Dalamud` | `net10.0-windows` / Dalamud API 15 | Dalamud configuration and logging adapters plus dynamic `ClassJob` metadata |
 | `MarshalTitan.SentinelCore.UI` | `net10.0-windows` / Dalamud API 15 | Classic and opt-in Sentinel Modern palettes, application shell, navigation, motion, glass surfaces, controls, role colours, and balanced ImGui scopes |
 
+## Standalone utilities
+
+Use one `SentinelHost` per plugin with a `SentinelPreferences` subclass. The host registers a command, both Dalamud open actions and the optional local `Sentinel.<internal name>.Summary.v1` endpoint. Dispose it before tearing down the feature. `SentinelPanel` also works in native render tests without registering IPC. Geometry uses logical pixels and is saved after dragging.
+
+`SentinelSignals` sends three integers on `Sentinel.SentinelCore.Signal.v1`. Source and kind use stable append-only enum values. The final value is a small count, duration or state code in 0…100000. Do not send identifiers, message text, coordinates or credentials. Consumers must treat these local events as advisory, never as authority to take a game action. Callbacks can arrive on the sender thread. Dispose subscriptions and queue bounded work when needed. There is no persistence or network transport in the channel.
+
 ## Modern 3 Obsidian
 
-Version 0.5.1.1 retains assembly binding 0.4.1.0. For a **new** installation initialize the theme to `Obsidian.Theme` (2). Existing configurations keep their numeric choice of Classic (0), Modern 2 (1) or Obsidian (2). Each consumer owns its configuration and a single `ObsidianFonts` constructed with its plugin interface and disposed on unload. A minimal window integration follows.
+Version 0.6.0.1 retains assembly binding 0.4.1.0. For a **new** installation initialize the theme to `Obsidian.Theme` (2). Existing configurations keep their numeric choice of Classic (0), Modern 2 (1) or Obsidian (2). Each consumer owns its configuration and a single `ObsidianFonts` constructed with its plugin interface and disposed on unload. A minimal window integration follows.
 
 ```cs
 // Wrap each window from before Begin to after End, including detached panels.

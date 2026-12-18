@@ -1,3 +1,4 @@
+using SentinelCore.Diagnostics;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using SentinelCore.UI;
@@ -127,5 +128,51 @@ internal static class ObsidianTests
             }
             finally { ImGui.DestroyContext(ctx); }
         }
+    }
+    public static unsafe void Panels()
+    {
+        Require(new SentinelSignal(SignalSource.Train, SignalKind.ConfirmedA, 1).Valid, "Known event");
+        Require(!new SentinelSignal(0, SignalKind.ConfirmedA).Valid &&
+                !new SentinelSignal(SignalSource.Hub, (SignalKind)450).Valid &&
+                !new SentinelSignal(SignalSource.Hub, SignalKind.Mounted, -1).Valid &&
+                !new SentinelSignal(SignalSource.Hub, SignalKind.Mounted, 100001).Valid, "Untrusted codes");
+        var ctx = ImGui.CreateContext();
+        try
+        {
+            var io = ImGui.GetIO();
+            io.IniFilename = null; io.LogFilename = null; io.DeltaTime = 1 / 60f;
+            io.Fonts.AddFontDefault(); Require(io.Fonts.Build(), "Font");
+            var prefs = new SentinelPreferences { Left = 5000, Top = 4000, Page = 999, Opacity = float.NaN };
+            int renders = 0, saved = 0;
+            using var panel = new SentinelPanel(prefs, "Sentinel Panel", [new(0, "Overview", ObsidianIcon.Grid)],
+                () => saved++, (page, c) =>
+                {
+                    Require(page == 0 && c.Width > 0, "Invalid content");
+                    Require(ObsidianStyle.Active == (prefs.Theme == 2), "Theme scope");
+                    renders++;
+                }) { Open = true };
+            Require(prefs.Page == 1 && prefs.Opacity == 1, "Recovered invalid preferences");
+            foreach (var scale in new[] { 1f, 1.25f, 2f })
+            {
+                io.DisplaySize = new Vector2(1920, 1080) * scale;
+                io.FontGlobalScale = scale;
+                foreach (var theme in new[] { 2, 1, 2 })
+                foreach (var page in new[] { 0, 1 })
+                foreach (bool mini in new[] { false, true, false })
+                {
+                    prefs.Page = page; prefs.Theme = theme; prefs.Minimized = mini;
+                    int before = renders;
+                    ImGui.NewFrame();
+                    var colors = ctx.ColorStack.Size; var vars = ctx.StyleVarStack.Size;
+                    panel.Draw();
+                    Require(ctx.ColorStack.Size == colors && ctx.StyleVarStack.Size == vars && !ObsidianStyle.Active, "Panel style leak");
+                    ImGui.Render();
+                    Require(renders - before == (!mini && page == 0 ? 1 : 0), "Page visibility");
+                    Require(prefs.Height > 400 && prefs.Left < 1920 && prefs.Top < 1080, "Window restore");
+                }
+            }
+            Require(saved > 0 && renders == 18, "Persistence and render count");
+        }
+        finally { ImGui.DestroyContext(ctx); }
     }
 }

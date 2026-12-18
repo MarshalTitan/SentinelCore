@@ -9,8 +9,20 @@ public static class Obsidian
     public const uint Ink = 0xf5f6f7, Silver = 0xcbd0d4, Muted = 0xa9afb6, Rule = 0x53575b,
         Mint = 0x50f1b5, Blue = 0x65bffd, Gold = 0xffc65c, Danger = 0xff8e78, Panel = 0x1b1d1f;
 
+    [ThreadStatic] internal static bool ModernCanvas;
+
     public static Vector4 Color(uint rgb, float alpha = 1)
-        => new((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
+    {
+        if (ModernCanvas)
+            rgb = rgb switch
+            {
+                Mint => 0x5ca6ff, Rule or 0x626569 => 0x344976,
+                Panel or 0x191b1d or 0x121516 => 0x0c101e,
+                0x40464a or 0x3c3f41 => 0x293857,
+                _ => rgb
+            };
+        return new((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
+    }
     public static uint Paint(uint rgb, float alpha = 1) => ImGui.GetColorU32(Color(rgb, alpha));
     public static uint Surface(uint rgb, float alpha = 1) =>
         ImGui.GetColorU32(SentinelWindowOpacity.Background(Color(rgb, alpha)));

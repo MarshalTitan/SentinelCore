@@ -104,7 +104,7 @@ public static class ObsidianStyle
     [ThreadStatic] private static ObsidianFonts? fonts;
     [ThreadStatic] private static float multiplier;
     internal static float Dpi => MathF.Max(.25f, ImGui.GetIO().FontGlobalScale);
-    public static bool Active => depth != 0;
+    public static bool Active => depth != 0 && !Obsidian.ModernCanvas;
     public static float Scale => Dpi * (Active ? multiplier : 1);
     internal static ObsidianFonts.Selection Type(float px, bool bold, string? label = null)
     {
