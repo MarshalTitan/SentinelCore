@@ -14,8 +14,27 @@ until they are deliberately migrated in separate, tested work.
 | `MarshalTitan.SentinelCore.Dalamud` | `net10.0-windows` / Dalamud API 15 | Dalamud configuration and logging adapters plus dynamic `ClassJob` metadata |
 | `MarshalTitan.SentinelCore.UI` | `net10.0-windows` / Dalamud API 15 | Classic and opt-in Sentinel Modern palettes, application shell, navigation, motion, glass surfaces, controls, role colours, and balanced ImGui scopes |
 
-All three libraries carry assembly/file version `0.3.1.0`. NuGet packages use the normalized package
-version `0.3.1`; releases and Git tags use the Sentinel four-part tag `v0.3.1.0`.
+## Modern 3 Obsidian
+
+Version 0.5.1.1 retains assembly binding 0.4.1.0. For a **new** installation initialize the theme to `Obsidian.Theme` (2). Existing configurations keep their numeric choice of Classic (0), Modern 2 (1) or Obsidian (2). Each consumer owns its configuration and a single `ObsidianFonts` constructed with its plugin interface and disposed on unload. A minimal window integration follows.
+
+```cs
+// Wrap each window from before Begin to after End, including detached panels.
+using var look = settings.Theme == Obsidian.Theme
+    ? ObsidianStyle.Push(settings.Design, fonts)
+    : default;
+var theme = settings.Theme;
+if (ObsidianStyle.SelectTheme(ref theme))
+{
+    settings.Theme = theme;
+    Save();
+}
+if (ObsidianStyle.Active) settings.Design.DrawTextSize(Save);
+```
+
+Put the selector in the window body. For WindowSystem use PreDraw and PostDraw for the outer scope. Pass the original Dalamud scale into ObsidianWindow.Draw and use ObsidianStyle.Scale for child controls. Use SentinelThemePalette for nested panels. Text size is stored per plugin in ObsidianOptions and accepts 85–135%. The independent atlas builds asynchronously on first use. Lato Regular and Bold are bundled under the SIL Open Font License in src/SentinelCore.UI/Fonts.
+
+ObsidianArtwork accepts a local manifest path and a texture provider. Only Hub and S Rank ship their respective image packs. The lookup uses territory IDs, hunt DataIds and confirmed SS profiles. No texture wrap survives the draw call. The original atlas API remains available to earlier consumers.
 
 ## Sentinel Modern 2
 

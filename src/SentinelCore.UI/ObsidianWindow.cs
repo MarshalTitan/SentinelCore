@@ -4,7 +4,7 @@ using static SentinelCore.UI.Obsidian;
 
 namespace SentinelCore.UI;
 
-public readonly record struct ObsidianPage(int Id, string Label, ObsidianIcon Icon, bool Divider = false);
+public readonly record struct ObsidianPage(int Id, string Label, ObsidianIcon Icon, bool Divider = false) { public uint Badge { get; init; } public uint BadgeColor { get; init; } }
 public readonly record struct ObsidianSignal(string Label, uint Color, string? Detail = null);
 
 /// <summary>The host owns Begin/End, persistent settings, page selection and plugin actions.</summary>
@@ -17,8 +17,9 @@ public static class ObsidianWindow
         bool collapsed, Action toggle, Action close, string status, ReadOnlySpan<ObsidianPage> pages, int selected,
         Action<int> select, ReadOnlySpan<ObsidianSignal> footer, Action<ObsidianCanvas> content)
     {
+        using var style = ObsidianStyle.Active ? default : ObsidianStyle.Push(options);
         var size = ImGui.GetWindowSize();
-        var unit = collapsed ? 48 * scale / 66 : Unit(size.X, scale);
+        var unit = collapsed ? 48 * scale / 66 : Math.Min(Unit(size.X, scale) * options.TextScale, Math.Max(.55f * scale, size.X / 620));
         var root = new ObsidianCanvas(ImGui.GetWindowPos(), unit, size.X / unit, size.Y / unit);
         var rail = Rail(root.Width, options.IconRail);
         ImGui.PushStyleColor(ImGuiCol.ChildBg, Vector4.Zero);
@@ -82,16 +83,18 @@ public static class ObsidianWindow
         var end = slider - (small ? 18 : 63);
         c.Icon(ObsidianIcon.Crest, small ? 36 : 56, 33, small ? 39 : 48, Mint);
         float start = small ? 66 : 93;
-        var tw = Math.Min(end - start, c.Measure(title, 36) + 6);
+        var tw = Math.Min(end - start, c.Measure(title, 29, true) + 6);
         c.Text(title, start, 33, 29, tw, bold: true);
-        if (end - start - tw > 125)
+        if (end - start - tw > 150)
         {
             var sep = start + tw + 25;
             c.Line(sep, 18, sep, 48, Silver);
-            c.Text(collapsed ? status : "Modern 3  /  Obsidian", sep + 26, 33, 20, end - sep - 27, collapsed ? Mint : Ink);
+            c.Text(collapsed ? status : end - sep < 228 ? "Obsidian" : "Modern 3  /  Obsidian", sep + 26, 33, 20, end - sep - 27, collapsed ? Mint : Ink);
         }
         c.Cursor(3, 2);
         ImGui.InvisibleButton("##ObsidianDrag", new Vector2(end - 3, 61) * c.Scale);
+        if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) toggle();
+        if (collapsed && ImGui.IsItemHovered() && !string.IsNullOrWhiteSpace(status)) ImGui.SetTooltip(status);
         var move = ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left);
         if (!small)
         {
@@ -166,7 +169,9 @@ public static class ObsidianWindow
                     }
                     var center = y + (row - 6) / 2;
                     c.Icon(page.Icon, narrow ? w / 2 : 55, center, 32, active ? Mint : Ink);
-                    if (!narrow) c.Text(page.Label, 91, center, 24, w - 107, Ink, active);
+                    if (!narrow) c.Text(page.Label, 91, center, 24, w - 107 - (page.BadgeColor != 0 ? 21 : page.Badge > 0 ? 45 : 0), Ink, active);
+                    if (page.BadgeColor != 0) c.Dot(w - (narrow ? 12 : 28), narrow ? y + 9 : center, 6, page.BadgeColor);
+                    else if (page.Badge > 0) c.Pill(page.Badge > 99 ? "99+" : page.Badge.ToString(), w - (narrow ? 38 : 59), narrow ? y : center - 15, 41, 30, Mint);
                     ImGui.PushID(page.Id);
                     try
                     {
@@ -213,7 +218,7 @@ public readonly struct ObsidianDashboard(ObsidianCanvas page, bool compact, bool
         bool last = i == count - 1 && count % columns != 0;
         var w = last ? page.Width : (page.Width - 18 * (columns - 1)) / columns;
         var row = i / columns;
-        var top = Top + (row == 0 ? 0 : First + 17 + (row - 1) * 296);
+        var top = Top + (row == 0 ? 0 : First + 17 + (row - 1) * (balanced ? 282 : 296));
         return page.At(i % columns * (w + 18), top, w, row == 0 ? First : balanced ? 265 : 279);
     }
     public float Bottom(int count = 4)

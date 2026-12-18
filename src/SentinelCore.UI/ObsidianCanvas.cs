@@ -62,41 +62,51 @@ public readonly partial record struct ObsidianCanvas(Vector2 Origin, float Scale
         }
     }
 
-    public float Measure(string value, float size) => ImGui.CalcTextSize(value).X * size / ImGui.GetFontSize();
+    private static float Pixels(float desired, ObsidianFonts.Selection face)
+        => face.Pixels > 0 ? face.Pixels : MathF.Max(1, MathF.Round(desired));
 
-    // Shrink short overruns first. Keep a readable minimum and expose the unabridged text on hover.
+    private float WidthOf(string value, float pixels)
+        => ImGui.CalcTextSize(value).X * pixels / (ImGui.GetFontSize() * Scale);
+
+    public float Measure(string value, float size) => Measure(value, size, false);
+    public float Measure(string value, float size, bool bold)
+    {
+        var target = size * Scale * (bold ? 1.27f : 1.20f);
+        using var face = ObsidianStyle.Type(target, bold, value);
+        return WidthOf(value, Pixels(target, face));
+    }
+
+    // Measure with the selected raster. Exactly one draw per label, snapped in physical pixels.
     public void Text(string value, float x, float mid, float size, float width, uint rgb = Obsidian.Ink,
         bool bold = false, float align = 0)
     {
         if (width <= 1 || string.IsNullOrEmpty(value)) return;
-        size *= bold ? 1.24f : 1.17f;
-        var w = Measure(value, size);
+        var target = size * Scale * (bold ? 1.27f : 1.20f);
+        using var face = ObsidianStyle.Type(target, bold, value);
+        var px = Pixels(target, face);
+        var w = WidthOf(value, px);
+        // Step down to an actual smaller raster before ellipsizing. Never compress a label to fit.
+        using var smaller = w > width ? ObsidianStyle.Type(Math.Clamp(px * width / w, px * .82f, px * .90f), bold, value) : default;
+        if (smaller.Pixels > 0) { px = smaller.Pixels; w = WidthOf(value, px); }
         if (w > width)
         {
-            var original = value;
-            size = Math.Max(size * .81f, size * width / w);
-            w = Measure(value, size);
-            if (w > width)
+            int lo = 0, hi = value.Length;
+            while (lo < hi)
             {
-                int lo = 0, hi = value.Length;
-                while (lo < hi)
-                {
-                    var n = (lo + hi + 1) / 2;
-                    if (Measure(value[..n] + "...", size) <= width) lo = n;
-                    else hi = n - 1;
-                }
-                if (lo > 0 && char.IsHighSurrogate(value[lo - 1])) lo--;
-                value = value[..lo] + "...";
-                w = Measure(value, size);
-                if (ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(Point(x, mid - size * .5f), Point(x + width, mid + size * .5f)))
-                    ImGui.SetTooltip(original);
+                var n = (lo + hi + 1) / 2;
+                if (WidthOf(value[..n] + "...", px) <= width) lo = n;
+                else hi = n - 1;
             }
+            if (lo > 0 && char.IsHighSurrogate(value[lo - 1])) lo--;
+            if (ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(Point(x, mid - size * .5f), Point(x + width, mid + size * .5f)))
+                ImGui.SetTooltip(value);
+            value = value[..lo] + "...";
+            w = WidthOf(value, px);
+            if (w > width) return;
         }
-        var p = Point(x + (width - w) * align, mid - size * .5f);
-        var col = Obsidian.Paint(rgb);
-        var font = ImGui.GetFont();
-        Draw.AddText(font, size * Scale, p, col, value);
-        if (bold) Draw.AddText(font, size * Scale, p + new Vector2(Math.Max(1, size * Scale * .042f), 0), col, value);
+        var p = Point(x + (width - w) * align, mid);
+        p = new(MathF.Round(p.X), MathF.Round(p.Y - px * .5f));
+        Draw.AddText(ImGui.GetFont(), px, p, Obsidian.Paint(rgb), value);
     }
 
     public bool Hit(string id, float x, float y, float w, float h, string? hint = null, float radius = 8)
@@ -135,7 +145,7 @@ public readonly partial record struct ObsidianCanvas(Vector2 Origin, float Scale
     public void Toggle(float x, float center, bool on, float w = 48, float h = 25)
     {
         Fill(x, center - h / 2, w, h, on ? Obsidian.Mint : 0x54585c, h / 2);
-        Dot(x + (on ? w - h / 2 : h / 2), center, h / 2 - 2, on ? 0xffffffu : 0xc7ccd0u);
+        Dot(x + (on ? w - h / 2 : h / 2), center, h * .42f, on ? 0xffffffu : 0xc7ccd0u);
     }
     public void Meter(float x, float mid, float width, float fraction, uint color)
     {

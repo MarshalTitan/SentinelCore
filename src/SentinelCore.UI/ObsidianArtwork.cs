@@ -9,6 +9,18 @@ namespace SentinelCore.UI;
 [Serializable]
 public sealed class ObsidianOptions
 {
+    private float textScale = 1;
+    public float TextScale { get => textScale; set => textScale = float.IsFinite(value) ? Math.Clamp(value, .85f, 1.35f) : 1; }
+    public void DrawTextSize(Action save)
+    {
+        int percent = (int)MathF.Round(100 * TextScale);
+        ImGui.TextUnformatted("Text size");
+        ImGui.SetNextItemWidth(MathF.Max(60, ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("Reset").X - 50 * ObsidianStyle.Dpi));
+        if (ImGui.SliderInt("##ObsidianTextSize", ref percent, 85, 135, "%d%%", ImGuiSliderFlags.AlwaysClamp)) TextScale = percent / 100f;
+        if (ImGui.IsItemDeactivatedAfterEdit()) save();
+        ImGui.SameLine();
+        if (ImGui.Button("Reset##TextSize")) { TextScale = 1; save(); }
+    }
     public bool Artwork { get; set; } = true;
     public bool Compact { get; set; }
     public bool IconRail { get; set; }
@@ -18,14 +30,15 @@ public sealed class ObsidianOptions
 
     public void Draw(Action save, bool showMotion = true)
     {
+        DrawTextSize(save);
         bool art = Artwork, compact = Compact, icons = IconRail, motion = ReducedMotion;
-        if (ImGui.Checkbox("Illustrations", ref art)) { Artwork = art; save(); }
+        if (ObsidianStyle.Checkbox("Illustrations", ref art)) { Artwork = art; save(); }
         var light = Light;
         if (ImGui.SliderFloat("Brightness", ref light, .2f, 1, "%.2f", ImGuiSliderFlags.AlwaysClamp)) Brightness = light;
         if (ImGui.IsItemDeactivatedAfterEdit()) save();
-        if (ImGui.Checkbox("Compact banner", ref compact)) { Compact = compact; save(); }
-        if (ImGui.Checkbox("Icons only in sidebar", ref icons)) { IconRail = icons; save(); }
-        if (showMotion && ImGui.Checkbox("Reduced motion", ref motion)) { ReducedMotion = motion; save(); }
+        if (ObsidianStyle.Checkbox("Compact banner", ref compact)) { Compact = compact; save(); }
+        if (ObsidianStyle.Checkbox("Icons only in sidebar", ref icons)) { IconRail = icons; save(); }
+        if (showMotion && ObsidianStyle.Checkbox("Reduced motion", ref motion)) { ReducedMotion = motion; save(); }
     }
 }
 
@@ -62,6 +75,21 @@ public sealed class ObsidianArtwork
     public ObsidianArtwork(ITextureProvider provider) => this.provider = provider;
     public ObsidianArtwork(Func<ObsidianTexture> frameAtlas) => atlasSource = frameAtlas;
 
+    public ObsidianArtwork(ITextureProvider provider, string manifestPath) : this(provider) => this.manifestPath = manifestPath;
+    public ObsidianArtwork(Func<ObsidianTexture> frameAtlas, string manifestPath, Func<string, ObsidianTexture> fileSource) : this(frameAtlas)
+    {
+        this.fileSource = fileSource;
+        index = Task.FromResult(ObsidianIndex.Load(manifestPath));
+    }
+    private readonly string? manifestPath;
+    private readonly Func<string, ObsidianTexture>? fileSource;
+    private Task<ObsidianIndex>? index;
+    private ObsidianIndex? Manifest()
+    {
+        if (index == null && manifestPath != null) index = Task.Run(() => ObsidianIndex.Load(manifestPath));
+        return index?.IsCompletedSuccessfully == true ? index.Result : null;
+    }
+
     private static ObsidianTexture Read(ISharedImmediateTexture? source)
     {
         if (source != null && source.TryGetWrap(out var wrap, out _) && wrap.Width > 0 && wrap.Height > 0)
@@ -69,17 +97,19 @@ public sealed class ObsidianArtwork
         return default;
     }
 
-    private ObsidianTexture Get(string? region)
+    private ObsidianTexture Get(string? region, bool packaged = false)
     {
         if (region == null && atlasSource != null) return atlasSource();
+        if (packaged && region != null && fileSource != null && Path.IsPathFullyQualified(region)) return fileSource(region);
         if (provider == null) return default;
         var key = region ?? Atlas;
         if (!requests.TryGetValue(key, out var source))
         {
-            if (requests.Count >= 8) requests.Clear();
+            if (requests.Count >= 8) requests.Remove(requests.Keys.First());
             try
             {
                 if (region == null) source = provider.GetFromManifestResource(typeof(ObsidianArtwork).Assembly, Atlas);
+                else if (packaged) source = provider.GetFromFile(region);
                 else if (region.StartsWith("-nowloading_base", StringComparison.Ordinal) && region.Length <= 18 &&
                     region.AsSpan(16).IndexOfAnyExceptInRange('0', '9') < 0)
                     source = provider.GetFromGame($"ui/loadingimage/{region}.tex");
@@ -120,11 +150,29 @@ public sealed class ObsidianArtwork
         return true;
     }
 
+    private bool FileImage(ObsidianCanvas c, ObsidianIndex.Art? entry, bool portrait, float light)
+    {
+        if (entry == null || c.Width <= 0 || c.Height <= 0) return false;
+        var tex = Get(portrait ? entry.Portrait : entry.Banner, true);
+        if (tex.Handle.IsNull || tex.Width <= 0 || tex.Height <= 0) return false;
+        var ratio = (c.Width / c.Height) * tex.Height / tex.Width;
+        var span = new Vector2(Math.Min(1, ratio), Math.Min(1, 1 / ratio));
+        var anchor = portrait ? new Vector2(.5f) : new Vector2(.7f, .5f);
+        var start = Vector2.Clamp((portrait ? anchor : entry.Focus) - anchor * span, Vector2.Zero, Vector2.One - span);
+        var tint = ImGui.GetColorU32(SentinelWindowOpacity.Background(new Vector4(light, light, light, 1)));
+        c.Draw.AddImageRounded(tex.Handle, c.Origin, c.Point(c.Width, c.Height), start, start + span, tint, (portrait ? 8 : 14) * c.Scale);
+        return true;
+    }
+
     public void Banner(ObsidianCanvas c, ObsidianOptions options, ObsidianSubject subject, string? region)
     {
         var art = subject.Banner;
-        var hasArt = options.Artwork && (Image(c, art, options.Light, region, 14) ||
-            art != ObsidianArt.Region && Image(c, ObsidianArt.Region, options.Light, region, 14));
+        var pack = options.Artwork ? Manifest() : null;
+        var entry = pack?.Find(subject);
+        var hasArt = options.Artwork && (FileImage(c, entry, false, options.Light) ||
+            entry != pack?.Fallback && FileImage(c, pack?.Fallback, false, options.Light) ||
+            manifestPath == null && fileSource == null && (Image(c, art, options.Light, region, 14) ||
+            art != ObsidianArt.Region && Image(c, ObsidianArt.Region, options.Light, region, 14)));
         if (!hasArt)
         {
             c.Fill(0, 0, c.Width, c.Height, 0x122623, 14, 1, true);
@@ -133,11 +181,18 @@ public sealed class ObsidianArtwork
             for (int i = 0; i < 3; i++) c.Circle(dx, dy, c.Height * (.36f + .055f * i), 0x296653, 1);
             c.Icon(ObsidianIcon.Crest, dx, dy, c.Height * .55f, 0x468c77);
         }
-        var fade = c.Width < 780 ? .84f : .51f;
+        var fade = c.Width < 780 ? .86f : .68f;
         c.Fade(0x07090d, c.Width * fade, c.Height, .95f, false);
-        c.Fade(0x07090d, c.Width * fade * .84f, c.Height, .88f, false);
+        c.Fade(0x07090d, c.Width * fade, c.Height, .88f, false);
         c.Edge(0, 0, c.Width, c.Height, 0x45494c, 14, 1);
     }
+    public void Portrait(ObsidianCanvas c, ObsidianOptions options, ObsidianSubject subject, string rank)
+    {
+        if (options.Artwork && FileImage(c, Manifest()?.Find(subject), true, options.Light))
+            c.Edge(0, 0, c.Width, c.Height, 0x7b8583, 8);
+        else Tile(c, options, ObsidianArt.Badge, ObsidianIcon.Shield, rank);
+    }
+
     public void Tile(ObsidianCanvas c, ObsidianOptions options, ObsidianArt art, ObsidianIcon fallback, string? rank = null)
     {
         if (!options.Artwork || !Image(c, art, options.Light, null, 8))

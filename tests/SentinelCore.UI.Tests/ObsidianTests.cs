@@ -8,7 +8,7 @@ internal static class ObsidianTests
     public static void Policy()
     {
         Require(SentinelThemeState<DayOfWeek>.NormalizeTheme(2) == SentinelThemeKind.Obsidian, "Theme");
-        foreach (var scale in new[] { 1f, 1.5f, 2f })
+        foreach (var scale in new[] { 1f, 1.25f, 1.5f, 2f })
             foreach (var w in new[] { 480f, 1084f, 1506f, 480f, 1506f })
             {
                 var unit = ObsidianWindow.Unit(w * scale, scale);
@@ -16,7 +16,7 @@ internal static class ObsidianTests
                 var content = new ObsidianCanvas(Vector2.Zero, unit, width - ObsidianWindow.Rail(width, false) - 35, 900);
                 var grid = new ObsidianDashboard(content, false, false);
                 Require(grid.Columns == (w == 480 ? 1 : 2), "Column breakpoint");
-                for (int n = 1; n <= 4; n++)
+                for (int n = 1; n <= 17; n++)
                     for (int i = 0; i < n; i++)
                     {
                         var box = grid.Widget(i, n);
@@ -38,9 +38,28 @@ internal static class ObsidianTests
         using var jpeg = typeof(ObsidianWindow).Assembly.GetManifestResourceStream("SentinelCore.UI.Obsidian.jpg");
         Require(jpeg != null && jpeg.Length > 10000 && jpeg.ReadByte() == 255 && jpeg.ReadByte() == 216, "Missing embedded art");
     }
+    public static void Preferences()
+    {
+        var original = new ObsidianOptions { TextScale = 1.25f, IconRail = true };
+        var saved = System.Text.Json.JsonSerializer.Serialize(original);
+        var roundTrip = System.Text.Json.JsonSerializer.Deserialize<ObsidianOptions>(saved)!;
+        Require(roundTrip.TextScale == 1.25f && roundTrip.IconRail, "Reload settings");
+        Require(System.Text.Json.JsonSerializer.Deserialize<ObsidianOptions>("{}")!.TextScale == 1, "Upgrade default");
+        foreach (var (input, expected) in new[] { (0f, .85f), (float.NaN, 1f), (2f, 1.35f) })
+        {
+            original.TextScale = input;
+            Require(original.TextScale == expected, "Invalid text scale");
+        }
+        foreach (var name in new[] { "Lato_400Regular.ttf", "Lato_700Bold.ttf", "OFL.txt" })
+        {
+            using var font = typeof(ObsidianFonts).Assembly.GetManifestResourceStream("SentinelCore.UI.Fonts." + name);
+            Require(font?.Length > 1000, "Missing " + name);
+        }
+    }
+
     public static unsafe void Input()
     {
-        foreach (float scale in new[] { 1f, 1.5f, 2f })
+        foreach (float scale in new[] { 1f, 1.25f, 1.5f, 2f })
         {
             var ctx = ImGui.CreateContext();
             try
@@ -60,6 +79,15 @@ internal static class ObsidianTests
                     ImGui.NewFrame();
                     var color = ctx.ColorStack.Size;
                     var vars = ctx.StyleVarStack.Size;
+                    Require(!ObsidianStyle.Active && SentinelThemePalette.Accent == SentinelModernPalette.Accent, "Legacy palette");
+                    using (ObsidianStyle.Push(options))
+                    {
+                        style.PushAppShell(scale);
+                        Require(SentinelThemePalette.Accent == Obsidian.Color(Obsidian.Mint), "Selected palette");
+                        Require(ImGui.GetStyle().Colors[(int)ImGuiCol.ButtonHovered] == Obsidian.Color(0x225742), "Nested hover");
+                        style.Pop();
+                    }
+                    Require(!ObsidianStyle.Active && ctx.ColorStack.Size == color && ctx.StyleVarStack.Size == vars, "Style leak");
                     style.PushAppShell(scale);
                     ImGui.SetNextWindowPos(pos, ImGuiCond.Once);
                     ImGui.SetNextWindowSize(new Vector2(1506, collapsed ? 48 : 974) * scale, ImGuiCond.Always);

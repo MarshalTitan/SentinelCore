@@ -3,6 +3,7 @@ using SentinelCore.UI;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Obsidian font assets and persistent text scaling", ObsidianTests.Preferences),
     ("Obsidian geometry, atlas and SS identity", ObsidianTests.Policy),
     ("Obsidian native input, sizing and repeated restore", ObsidianTests.Input),
     ("opt-in theme state", TestThemeState),

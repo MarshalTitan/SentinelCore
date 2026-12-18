@@ -17,7 +17,7 @@ public static class SentinelModernAmbient
             throw new ArgumentOutOfRangeException(nameof(scale));
         if (!float.IsFinite(intensity) || intensity < 0f || intensity > 1f)
             throw new ArgumentOutOfRangeException(nameof(intensity));
-        if (intensity <= 0f)
+        if (ObsidianStyle.Active || intensity <= 0f)
             return;
 
         var drawList = ImGui.GetWindowDrawList();
@@ -65,7 +65,7 @@ public static class SentinelModernAmbient
             || !float.IsFinite(maximum.X) || !float.IsFinite(maximum.Y)
             || maximum.X < minimum.X || maximum.Y < minimum.Y)
             throw new ArgumentOutOfRangeException(nameof(maximum));
-        if (intensity <= 0f)
+        if (ObsidianStyle.Active || intensity <= 0f)
             return;
 
         var width = maximum.X - minimum.X;
@@ -87,7 +87,7 @@ public static class SentinelModernAmbient
                     width * (0.18f + (0.035f * blueX)),
                     height * (0.18f + (0.025f * blueY))),
                 MathF.Max(125f * scale, width * 0.31f),
-                SentinelModernPalette.Accent,
+                SentinelThemePalette.Accent,
                 0.096f * intensity,
                 scale);
             DrawAnimatedGlow(
@@ -96,7 +96,7 @@ public static class SentinelModernAmbient
                     width * (0.84f + (0.028f * violetX)),
                     height * (0.30f + (0.035f * violetY))),
                 MathF.Max(110f * scale, width * 0.27f),
-                SentinelModernPalette.Violet,
+                SentinelThemePalette.Violet,
                 0.074f * intensity,
                 scale);
             DrawAnimatedGlow(
@@ -105,7 +105,7 @@ public static class SentinelModernAmbient
                     width * (0.57f + (0.040f * tealX)),
                     height * (0.94f + (0.020f * tealY))),
                 MathF.Max(135f * scale, width * 0.30f),
-                SentinelModernPalette.Teal,
+                SentinelThemePalette.Teal,
                 0.061f * intensity,
                 scale);
         }

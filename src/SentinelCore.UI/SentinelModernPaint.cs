@@ -46,20 +46,21 @@ public static class SentinelModernPaint
         bool elevated = false)
     {
         ValidateUnit(accentStrength, nameof(accentStrength));
-        var tint = accent ?? SentinelModernPalette.Accent;
+        if (ObsidianStyle.Active) accentStrength = 0;
+        var tint = accent ?? SentinelThemePalette.Accent;
         var factor = SentinelWindowOpacity.Background(Vector4.One).W;
         if (elevated)
             DropShadow(drawList, minimum, maximum, rounding, 8f, 0.34f * factor);
 
-        var top = Vector4.Lerp(SentinelModernPalette.SurfaceGlassTop, tint, accentStrength * 0.24f);
-        var bottom = Vector4.Lerp(SentinelModernPalette.SurfaceGlassBottom, tint, accentStrength * 0.12f);
+        var top = Vector4.Lerp(SentinelThemePalette.SurfaceGlassTop, tint, accentStrength * 0.24f);
+        var bottom = Vector4.Lerp(SentinelThemePalette.SurfaceGlassBottom, tint, accentStrength * 0.12f);
         GradientSurface(drawList, minimum, maximum, SentinelWindowOpacity.Background(top),
             SentinelWindowOpacity.Background(bottom), rounding);
         TopHighlight(drawList, minimum, maximum, rounding, factor);
         drawList.AddRect(
             minimum,
             maximum,
-            Colour(SentinelWindowOpacity.Background(Vector4.Lerp(SentinelModernPalette.Border, tint, accentStrength * 0.55f))),
+            Colour(SentinelWindowOpacity.Background(Vector4.Lerp(SentinelThemePalette.Border, tint, accentStrength * 0.55f))),
             rounding,
             ImDrawFlags.RoundCornersAll,
             1f);
@@ -87,7 +88,7 @@ public static class SentinelModernPaint
             drawList.AddRectFilled(
                 minimum - grow + offset,
                 maximum + grow + offset,
-                Colour(WithAlpha(SentinelModernPalette.Shadow, alpha)),
+                Colour(WithAlpha(SentinelThemePalette.Shadow, alpha)),
                 rounding + amount);
         }
     }
@@ -101,6 +102,7 @@ public static class SentinelModernPaint
         float intensity = 1f)
     {
         ValidateUnit(intensity, nameof(intensity));
+        if (ObsidianStyle.Active) return;
         for (var layer = 3; layer >= 1; layer--)
         {
             var grow = new Vector2(layer * 2.5f);
@@ -124,7 +126,7 @@ public static class SentinelModernPaint
         drawList.AddLine(
             new Vector2(minimum.X + inset, minimum.Y + 1f),
             new Vector2(maximum.X - inset, minimum.Y + 1f),
-            Colour(WithAlpha(SentinelModernPalette.Highlight, SentinelModernPalette.Highlight.W * opacity)),
+            Colour(WithAlpha(SentinelThemePalette.Highlight, SentinelThemePalette.Highlight.W * opacity)),
             1f);
     }
 
@@ -137,7 +139,7 @@ public static class SentinelModernPaint
     {
         if (!float.IsFinite(thickness) || thickness <= 0f)
             throw new ArgumentOutOfRangeException(nameof(thickness));
-        drawList.AddLine(start, end, Colour(colour ?? SentinelModernPalette.Border), thickness);
+        drawList.AddLine(start, end, Colour(colour ?? SentinelThemePalette.Border), thickness);
     }
 
     public static void Pill(
@@ -167,8 +169,8 @@ public static class SentinelModernPaint
         fraction = Math.Clamp(fraction, 0f, 1f);
         var height = maximum.Y - minimum.Y;
         var rounding = height * 0.5f;
-        drawList.AddRectFilled(minimum, maximum, Colour(WithAlpha(SentinelModernPalette.Surface, 0.90f)), rounding);
-        drawList.AddRect(minimum, maximum, Colour(WithAlpha(SentinelModernPalette.Border, 0.70f)), rounding, ImDrawFlags.RoundCornersAll, 1f);
+        drawList.AddRectFilled(minimum, maximum, Colour(WithAlpha(SentinelThemePalette.Surface, 0.90f)), rounding);
+        drawList.AddRect(minimum, maximum, Colour(WithAlpha(SentinelThemePalette.Border, 0.70f)), rounding, ImDrawFlags.RoundCornersAll, 1f);
         if (fraction <= 0f)
             return;
 
@@ -179,8 +181,8 @@ public static class SentinelModernPaint
             drawList,
             minimum,
             fillMaximum,
-            Lighten(colour ?? SentinelModernPalette.Accent, 0.18f),
-            colour ?? SentinelModernPalette.Accent,
+            Lighten(colour ?? SentinelThemePalette.Accent, 0.18f),
+            colour ?? SentinelThemePalette.Accent,
             rounding);
     }
 

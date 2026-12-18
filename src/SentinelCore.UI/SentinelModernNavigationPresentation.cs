@@ -27,7 +27,7 @@ public static class SentinelModernNavigationPresentation
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, padding);
         ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 10f * scale);
         ImGui.PushStyleVar(ImGuiStyleVar.PopupBorderSize, 0f);
-        ImGui.PushStyleColor(ImGuiCol.PopupBg, new Vector4(0.025f, 0.03f, 0.045f, 0.88f));
+        ImGui.PushStyleColor(ImGuiCol.PopupBg, ObsidianStyle.Active ? SentinelThemePalette.SurfaceRaised : new Vector4(0.025f, 0.03f, 0.045f, 0.88f));
         try
         {
             ImGui.BeginTooltip();

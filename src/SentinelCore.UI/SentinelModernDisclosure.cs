@@ -23,12 +23,12 @@ public static class SentinelModernDisclosure
         finally { ImGui.PopStyleVar(); ImGui.PopStyleColor(3); }
         if (changed) expanded = !expanded;
         var draw = ImGui.GetWindowDrawList();
-        var colour = accent ? SentinelModernPalette.Accent : SentinelModernPalette.Text;
+        var colour = accent ? SentinelThemePalette.Accent : SentinelThemePalette.Text;
         if (ImGui.IsItemHovered() || SentinelModernNavigationPresentation.HasVisibleNavigationFocus())
             draw.AddRectFilled(minimum, minimum + size,
-                ImGui.GetColorU32(SentinelModernPaint.WithAlpha(SentinelModernPalette.Accent, 0.12f)), 8f * scale);
+                ImGui.GetColorU32(SentinelModernPaint.WithAlpha(SentinelThemePalette.Accent, 0.12f)), 8f * scale);
         if (SentinelModernNavigationPresentation.HasVisibleNavigationFocus())
-            draw.AddRect(minimum, minimum + size, ImGui.GetColorU32(SentinelModernPalette.Accent),
+            draw.AddRect(minimum, minimum + size, ImGui.GetColorU32(SentinelThemePalette.Accent),
                 8f * scale, ImDrawFlags.None, scale);
         var center = minimum + new Vector2(10f * scale, size.Y * 0.5f);
         var packed = ImGui.GetColorU32(colour);

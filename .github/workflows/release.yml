@@ -103,7 +103,7 @@ jobs:
             Write-Host 'Exact-source release already exists; assets left immutable.'
           }
           else {
-            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Adds the shared Modern 3 Obsidian window, responsive dashboard, controls, regional art resolver and illustrated banners. Existing Modern 2 consumers retain their binding versions and appearance.'
+            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Adds scoped charcoal and emerald controls, real Lato regular and bold faces, saved text sizing, flexible dashboards and local zone and hunt manifests. Keeps Modern 2 and existing assembly bindings.'
             if ($LASTEXITCODE -ne 0) { throw 'Release creation failed.' }
           }
 

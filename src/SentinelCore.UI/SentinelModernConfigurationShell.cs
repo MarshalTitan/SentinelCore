@@ -85,15 +85,15 @@ public static class SentinelModernConfigurationShell
             if (!visible)
                 return;
 
-            ImGui.TextColored(SentinelModernPalette.AccentStrong, options.Brand);
-            ImGui.TextColored(SentinelModernPalette.Text, options.Title);
+            ImGui.TextColored(SentinelThemePalette.AccentStrong, options.Brand);
+            ImGui.TextColored(SentinelThemePalette.Text, options.Title);
             if (!string.IsNullOrWhiteSpace(options.ContextLabel))
             {
                 ImGui.SameLine();
-                ImGui.TextColored(SentinelModernPalette.Muted, options.ContextLabel);
+                ImGui.TextColored(SentinelThemePalette.Muted, options.ContextLabel);
             }
 
-            ImGui.TextColored(SentinelModernPalette.Muted, options.Subtitle);
+            ImGui.TextColored(SentinelThemePalette.Muted, options.Subtitle);
 
             if (options.Status is { } status)
             {

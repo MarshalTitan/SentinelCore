@@ -38,38 +38,38 @@ public sealed class SentinelModernStyleScope : IDisposable
 
         try
         {
-            PushColour(ImGuiCol.WindowBg, SentinelModernPalette.Canvas);
-            PushColour(ImGuiCol.ChildBg, WithAlpha(SentinelModernPalette.Surface, 0.76f));
-            PushColour(ImGuiCol.PopupBg, SentinelModernPalette.SurfaceRaised);
-            PushColour(ImGuiCol.Border, SentinelModernPalette.Border);
+            PushColour(ImGuiCol.WindowBg, SentinelThemePalette.Canvas);
+            PushColour(ImGuiCol.ChildBg, WithAlpha(SentinelThemePalette.Surface, 0.76f));
+            PushColour(ImGuiCol.PopupBg, SentinelThemePalette.SurfaceRaised);
+            PushColour(ImGuiCol.Border, SentinelThemePalette.Border);
             PushColour(ImGuiCol.BorderShadow, Vector4.Zero);
-            PushColour(ImGuiCol.Text, SentinelModernPalette.Text);
-            PushColour(ImGuiCol.TextDisabled, SentinelModernPalette.Muted);
+            PushColour(ImGuiCol.Text, SentinelThemePalette.Text);
+            PushColour(ImGuiCol.TextDisabled, SentinelThemePalette.Muted);
             PushColour(ImGuiCol.TitleBg, new Vector4(0.035f, 0.045f, 0.090f, 1f));
             PushColour(ImGuiCol.TitleBgActive, new Vector4(0.045f, 0.057f, 0.110f, 1f));
             PushColour(ImGuiCol.TitleBgCollapsed, new Vector4(0.035f, 0.045f, 0.090f, 1f));
-            PushColour(ImGuiCol.FrameBg, SentinelModernPalette.SurfaceRaised);
-            PushColour(ImGuiCol.FrameBgHovered, SentinelModernPalette.SurfaceHover);
-            PushColour(ImGuiCol.FrameBgActive, SentinelModernPalette.SurfaceActive);
-            PushColour(ImGuiCol.CheckMark, SentinelModernPalette.AccentStrong);
-            PushColour(ImGuiCol.SliderGrab, SentinelModernPalette.Accent);
-            PushColour(ImGuiCol.SliderGrabActive, SentinelModernPalette.AccentStrong);
-            PushColour(ImGuiCol.Button, SentinelModernPalette.SurfaceRaised);
-            PushColour(ImGuiCol.ButtonHovered, SentinelModernPalette.SurfaceHover);
+            PushColour(ImGuiCol.FrameBg, SentinelThemePalette.SurfaceRaised);
+            PushColour(ImGuiCol.FrameBgHovered, SentinelThemePalette.SurfaceHover);
+            PushColour(ImGuiCol.FrameBgActive, SentinelThemePalette.SurfaceActive);
+            PushColour(ImGuiCol.CheckMark, SentinelThemePalette.AccentStrong);
+            PushColour(ImGuiCol.SliderGrab, SentinelThemePalette.Accent);
+            PushColour(ImGuiCol.SliderGrabActive, SentinelThemePalette.AccentStrong);
+            PushColour(ImGuiCol.Button, SentinelThemePalette.SurfaceRaised);
+            PushColour(ImGuiCol.ButtonHovered, SentinelThemePalette.SurfaceHover);
             PushColour(ImGuiCol.ButtonActive, new Vector4(0.145f, 0.260f, 0.485f, 1f));
-            PushColour(ImGuiCol.Header, SentinelModernPalette.SurfaceRaised);
-            PushColour(ImGuiCol.HeaderHovered, SentinelModernPalette.SurfaceHover);
+            PushColour(ImGuiCol.Header, SentinelThemePalette.SurfaceRaised);
+            PushColour(ImGuiCol.HeaderHovered, SentinelThemePalette.SurfaceHover);
             PushColour(ImGuiCol.HeaderActive, new Vector4(0.120f, 0.205f, 0.375f, 1f));
-            PushColour(ImGuiCol.Separator, SentinelModernPalette.Border);
-            PushColour(ImGuiCol.SeparatorHovered, SentinelModernPalette.BorderBright);
-            PushColour(ImGuiCol.SeparatorActive, SentinelModernPalette.Accent);
+            PushColour(ImGuiCol.Separator, SentinelThemePalette.Border);
+            PushColour(ImGuiCol.SeparatorHovered, SentinelThemePalette.BorderBright);
+            PushColour(ImGuiCol.SeparatorActive, SentinelThemePalette.Accent);
             PushColour(ImGuiCol.ScrollbarBg, new Vector4(0.020f, 0.026f, 0.055f, 0.55f));
             PushColour(ImGuiCol.ScrollbarGrab, new Vector4(0.175f, 0.225f, 0.365f, 0.95f));
-            PushColour(ImGuiCol.ScrollbarGrabHovered, SentinelModernPalette.BorderBright);
-            PushColour(ImGuiCol.ScrollbarGrabActive, SentinelModernPalette.Accent);
-            PushColour(ImGuiCol.ResizeGrip, WithAlpha(SentinelModernPalette.Accent, 0.25f));
-            PushColour(ImGuiCol.ResizeGripHovered, WithAlpha(SentinelModernPalette.Accent, 0.65f));
-            PushColour(ImGuiCol.ResizeGripActive, SentinelModernPalette.Accent);
+            PushColour(ImGuiCol.ScrollbarGrabHovered, SentinelThemePalette.BorderBright);
+            PushColour(ImGuiCol.ScrollbarGrabActive, SentinelThemePalette.Accent);
+            PushColour(ImGuiCol.ResizeGrip, WithAlpha(SentinelThemePalette.Accent, 0.25f));
+            PushColour(ImGuiCol.ResizeGripHovered, WithAlpha(SentinelThemePalette.Accent, 0.65f));
+            PushColour(ImGuiCol.ResizeGripActive, SentinelThemePalette.Accent);
 
             PushVariable(ImGuiStyleVar.WindowRounding, 10f * scale);
             PushVariable(ImGuiStyleVar.ChildRounding, 9f * scale);
@@ -120,6 +120,7 @@ public sealed class SentinelModernStyleScope : IDisposable
 
     private void PushColour(ImGuiCol colour, Vector4 value)
     {
+        if (ObsidianStyle.Active) return;
         ImGui.PushStyleColor(colour, value);
         colourCount++;
     }

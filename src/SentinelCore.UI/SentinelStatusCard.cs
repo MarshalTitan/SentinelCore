@@ -16,10 +16,11 @@ public static class SentinelStatusCard
         var width = ImGui.GetContentRegionAvail().X;
         if (width <= 0f)
             return;
-        var padding = 8f * scale;
+        var padding = (ObsidianStyle.Active ? 13f : 8f) * scale;
+        var inset = (ObsidianStyle.Active ? 9f : 5f) * scale;
         var gap = 8f * scale;
         var minimum = ImGui.GetCursorScreenPos();
-        var content = minimum + new Vector2(padding, 5f * scale);
+        var content = minimum + new Vector2(padding, inset);
         var right = MathF.Max(content.X + 1f, minimum.X + width - padding);
         var available = right - content.X;
         var primaryWidth = primary is { } first ? ButtonWidth(first.Label) : 0f;
@@ -62,7 +63,7 @@ public static class SentinelStatusCard
             ImGui.SetCursorScreenPos(new Vector2(content.X, ImGui.GetCursorScreenPos().Y));
             if (!string.IsNullOrWhiteSpace(description))
             {
-                ImGui.PushStyleColor(ImGuiCol.Text, SentinelModernPalette.Muted);
+                ImGui.PushStyleColor(ImGuiCol.Text, SentinelThemePalette.Muted);
                 Wrapped(description, right);
                 ImGui.PopStyleColor();
             }
@@ -80,12 +81,12 @@ public static class SentinelStatusCard
             }
             ImGui.EndGroup();
 
-            var maximum = new Vector2(minimum.X + width, ImGui.GetItemRectMax().Y + 5f * scale);
+            var maximum = new Vector2(minimum.X + width, ImGui.GetItemRectMax().Y + inset);
             drawList.ChannelsSetCurrent(0);
-            var fill = tone == SentinelCardTone.Neutral ? SentinelModernPalette.Surface
-                : Vector4.Lerp(SentinelModernPalette.Surface, tint, 0.13f);
-            var border = tone == SentinelCardTone.Neutral ? SentinelModernPalette.Border
-                : Vector4.Lerp(SentinelModernPalette.Border, tint, 0.36f);
+            var fill = ObsidianStyle.Active ? SentinelThemePalette.Surface : tone == SentinelCardTone.Neutral ? SentinelThemePalette.Surface
+                : Vector4.Lerp(SentinelThemePalette.Surface, tint, 0.13f);
+            var border = ObsidianStyle.Active || tone == SentinelCardTone.Neutral ? SentinelThemePalette.Border
+                : Vector4.Lerp(SentinelThemePalette.Border, tint, 0.36f);
             drawList.AddRectFilled(minimum, maximum, ImGui.GetColorU32(SentinelWindowOpacity.Background(fill)), 6f * scale);
             drawList.AddRect(minimum, maximum, ImGui.GetColorU32(SentinelWindowOpacity.Background(border)), 6f * scale);
             drawList.ChannelsSetCurrent(1);
@@ -113,10 +114,10 @@ public static class SentinelStatusCard
 
     private static Vector4 ToneColour(SentinelCardTone tone) => tone switch
     {
-        SentinelCardTone.Enabled => new(0.40f, 0.80f, 0.57f, 1f),
+        SentinelCardTone.Enabled => ObsidianStyle.Active ? SentinelThemePalette.Accent : new(0.40f, 0.80f, 0.57f, 1f),
         SentinelCardTone.Warning => new(0.93f, 0.70f, 0.34f, 1f),
         SentinelCardTone.Error => new(0.96f, 0.48f, 0.51f, 1f),
-        _ => SentinelModernPalette.Muted,
+        _ => SentinelThemePalette.Muted,
     };
 
     private static float ButtonWidth(string label)
@@ -161,7 +162,7 @@ public static class SentinelStatusCard
     private static void DrawAction(SentinelCardAction action)
     {
         ImGui.BeginDisabled(!action.Enabled);
-        var clicked = ImGui.SmallButton(action.Label);
+        var clicked = ObsidianStyle.Active ? ImGui.Button(action.Label) : ImGui.SmallButton(action.Label);
         ImGui.EndDisabled();
         if (clicked)
             action.Invoke();
