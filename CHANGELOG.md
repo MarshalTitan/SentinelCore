@@ -1,3 +1,7 @@
+# 0.5.0.1
+
+Adds the shared Modern 3 Obsidian window, responsive dashboard, controls, regional art resolver and illustrated banners. Existing Modern 2 consumers retain their binding versions and appearance. See [Modern 3](docs/MODERN_3.md) for adoption and artwork coverage.
+
 # 0.4.1.5
 
 Add opt-in Modern 2 canvas opacity, including ambient decoration, for consumers with transparent native window backgrounds. Defaults and foreground controls remain unchanged.

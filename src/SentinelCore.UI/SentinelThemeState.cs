@@ -8,6 +8,7 @@ public enum SentinelThemeKind
 {
     Classic = 0,
     Modern = 1,
+    Obsidian = 2,
 }
 
 /// <summary>
@@ -33,7 +34,7 @@ public sealed class SentinelThemeState<TPage>
 
     public TPage SelectedPage { get; private set; }
 
-    public bool IsModern => Theme == SentinelThemeKind.Modern;
+    public bool IsModern => Theme is SentinelThemeKind.Modern or SentinelThemeKind.Obsidian;
 
     public bool SelectTheme(SentinelThemeKind theme)
     {

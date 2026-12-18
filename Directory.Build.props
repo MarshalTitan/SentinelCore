@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
-    <SentinelCoreVersion>0.4.1.8</SentinelCoreVersion>
-    <VersionPrefix>0.4.1.8</VersionPrefix>
-    <PackageVersion>0.4.1.8</PackageVersion>
+    <SentinelCoreVersion>0.5.0.1</SentinelCoreVersion>
+    <VersionPrefix>0.5.0.1</VersionPrefix>
+    <PackageVersion>0.5.0.1</PackageVersion>
     <AssemblyVersion>0.4.1.0</AssemblyVersion>
     <FileVersion>$(SentinelCoreVersion)</FileVersion>
     <InformationalVersion>$(SentinelCoreVersion)</InformationalVersion>
