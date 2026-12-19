@@ -7,6 +7,9 @@ namespace SentinelCore.UI;
 /// <summary>Command, window and optional Hub endpoints shared by the standalone utilities.</summary>
 public sealed class SentinelHost : IDisposable
 {
+    /// <summary>Reuse the host's lazy font atlas when drawing a floating window of this plugin.</summary>
+    public ObsidianFonts Fonts { get; }
+
     private readonly SentinelPanel panel;
     private readonly Stack<Action> cleanup = new();
 
@@ -15,9 +18,9 @@ public sealed class SentinelHost : IDisposable
         Action<int, ObsidianCanvas> content, Action extra, Func<string, bool> handle,
         Func<string> summary, Func<bool>? capture = null)
     {
-        var fonts = new ObsidianFonts(pi);
-        cleanup.Push(fonts.Dispose);
-        panel = new SentinelPanel(settings, title, pages, save, content, fonts);
+        Fonts = new ObsidianFonts(pi);
+        cleanup.Push(Fonts.Dispose);
+        panel = new SentinelPanel(settings, title, pages, save, content, Fonts);
         cleanup.Push(panel.Dispose);
 
         void Draw() { panel.Draw(); extra(); }

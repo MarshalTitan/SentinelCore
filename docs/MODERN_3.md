@@ -25,3 +25,13 @@ Create one ObsidianArtwork per host using its ITextureProvider. The provider res
 | Other | 382 | 226 |
 
 The 1,134 native candidates reuse 37 keys. The other 156 rows have no loading image key in this snapshot. One custom skyline covers 130 and 131. The remaining 1,288 rows lack a dedicated illustration. The runtime uses the current local sheet, including future IDs. Client file availability is unverified. Samples 02, 03 and 32 showed why a wide centered crop can lose sky and lower foreground. Inspect the upper-middle crop in game before assigning per-zone focal points. The regional image is shared scenery and does not imply an exact view of a zone.
+
+## Dependency cards
+
+Use `SentinelStatusCard.DrawPlugin` for a dependency. Pass the observed load state and a separate `required` flag calculated from the current mode. A loaded plugin gets the emerald surface. An unsatisfied requirement is marked **REQUIRED** on a red surface. A disabled or absent alternative stays neutral when another provider satisfies the requirement. Include configuration and operational readiness in the description or details. Preserve `SentinelStatusCard.Draw` for generic health, profile and diagnostic cards.
+
+## Compact floating windows
+
+Use `SentinelFloating.Draw` inside an existing custom-header window with zero outer padding, no background and no outer scrolling. The child handles content scrolling. Supply the same DPI-adjusted scale to geometry and drawing. Allow at least `SentinelFloating.MinimumWidth` and use `SentinelFloating.HeaderHeight` while collapsed, both multiplied by the scale. The caller retains ownership of visibility, position, expanded size, opacity and minimized state.
+
+Keep `ObsidianStyle.Push` active with the plugin's existing fonts through the drawing callback. Companion plugins can reuse `SentinelHost.Fonts` without creating another atlas. Use `locked` with the native no-move flag to disable dragging. Set `independentContent` for cards that already have a separate opacity control. An inset in design units can be supplied via `padding`. The slider accepts a drag or Ctrl+click and a whole percentage. It calls the supplied save callback once when editing ends.

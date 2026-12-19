@@ -3,6 +3,8 @@ using SentinelCore.UI;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Dependency rows reflect current requirements, including their action area", FloatingTests.DependencyCards),
+    ("Floating header input, independent opacity and scaled scrolling content", FloatingTests.Header),
     ("Bounded signals and standalone panel switching", ObsidianTests.Panels),
     ("Obsidian font assets and persistent text scaling", ObsidianTests.Preferences),
     ("Obsidian geometry, atlas and SS identity", ObsidianTests.Policy),

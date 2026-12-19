@@ -96,7 +96,16 @@ public static class ObsidianWindow
         if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) toggle();
         if (collapsed && ImGui.IsItemHovered() && !string.IsNullOrWhiteSpace(status)) ImGui.SetTooltip(status);
         var move = ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left);
-        if (!small)
+        Controls(c, slider, sliderWidth, collapsed, toggle, close, opacity, !small);
+        return move;
+    }
+
+    // Also used by the compact floating title bar. The control canvas is 66 design units high.
+    internal static void Controls(ObsidianCanvas c, float slider, float sliderWidth, bool collapsed,
+        Action toggle, Action close, SentinelWindowOpacity opacity, bool indicator)
+    {
+        var width = c.Width;
+        if (indicator)
         {
             c.Circle(slider - 36, 33, 12, Silver);
             for (int j = 0; j < 10; j++)
@@ -124,7 +133,7 @@ public static class ObsidianWindow
             try { changed = ImGui.SliderInt("##ObsidianOpacity", ref value, 20, 100, "%d", ImGuiSliderFlags.AlwaysClamp); }
             finally { ImGui.PopStyleColor(); }
             if (changed)
-                opacity.Change(Math.Clamp(value, 20, 100) / 100f);
+                opacity.Change(Math.Clamp(value, SentinelWindowOpacity.MinimumPercent, 100) / 100f);
             if (ImGui.IsItemDeactivatedAfterEdit()) opacity.Save();
             if (!typing)
             {
@@ -141,7 +150,6 @@ public static class ObsidianWindow
         c.Icon(ObsidianIcon.Close, width - 36, 33, 26);
         if (c.Hit("##ObsidianMin", width - 118, 9, 48, 48, collapsed ? "Restore" : "Minimize")) toggle();
         if (c.Hit("##ObsidianClose", width - 60, 9, 48, 48, "Close")) close();
-        return move;
     }
 
     private static void Navigation(ObsidianCanvas root, float rail, ReadOnlySpan<ObsidianPage> pages,

@@ -12,6 +12,43 @@ public static class SentinelStatusCard
     public static void Draw(string id, string name, string status, SentinelCardTone tone, float scale,
         string? description = null, IReadOnlyList<string>? details = null,
         SentinelCardAction? primary = null, SentinelCardAction? secondary = null)
+        => DrawCore(id, name, status, tone, scale, description, details, primary, secondary, false, false);
+
+    /// <summary>
+    /// Depend on the caller's current mode and provider selection. A loaded plugin may
+    /// still have a configuration or IPC problem. Report those separately in the text.
+    /// </summary>
+    public static SentinelCardTone PluginTone(bool loaded, bool required)
+        => loaded ? SentinelCardTone.Enabled : required ? SentinelCardTone.Error : SentinelCardTone.Neutral;
+
+    /// <summary>Shared fill for table rows that keep their own controls and state columns.</summary>
+    public static Vector4 PluginBackground(bool loaded, bool required, bool hovered = false, bool selected = false)
+        => PluginBackground(PluginTone(loaded, required), hovered, selected);
+
+    private static Vector4 PluginBackground(SentinelCardTone tone, bool hovered, bool selected)
+    {
+        var fill = tone switch
+        {
+            SentinelCardTone.Enabled => Obsidian.Color(0x12362c),
+            SentinelCardTone.Error => Obsidian.Color(0x3b1e23),
+            _ => SentinelThemePalette.Surface,
+        };
+        return hovered || selected ? Vector4.Lerp(fill, PluginTint(tone), selected ? .09f : .05f) : fill;
+    }
+
+    /// <summary>Draw a dependency row with an optional selected outline and two inline actions.</summary>
+    public static void DrawPlugin(string id, string name, string status, bool loaded, bool required, float scale,
+        string? description = null, IReadOnlyList<string>? details = null,
+        SentinelCardAction? primary = null, SentinelCardAction? secondary = null, bool selected = false)
+    {
+        if (!loaded && required && !status.Contains("required", StringComparison.OrdinalIgnoreCase))
+            status = "REQUIRED · " + status;
+        DrawCore(id, name, status, PluginTone(loaded, required), scale, description, details, primary, secondary, true, selected);
+    }
+
+    private static void DrawCore(string id, string name, string status, SentinelCardTone tone, float scale,
+        string? description, IReadOnlyList<string>? details, SentinelCardAction? primary,
+        SentinelCardAction? secondary, bool plugin, bool selected)
     {
         var width = ImGui.GetContentRegionAvail().X;
         if (width <= 0f)
@@ -27,23 +64,28 @@ public static class SentinelStatusCard
         var secondaryWidth = secondary is { } second ? ButtonWidth(second.Label) + gap : 0f;
         var actionsWidth = primaryWidth + secondaryWidth;
         var statusWidth = StatusWidth(status, tone, scale);
-        var nameWidth = ImGui.CalcTextSize(name).X;
+        var emphasis = plugin && ObsidianStyle.Active;
+        float nameWidth;
+        using (emphasis ? ObsidianStyle.Type(ImGui.GetFontSize(), true, name) : default)
+            nameWidth = ImGui.CalcTextSize(name).X;
         var actionsOnFirstLine = actionsWidth == 0 || nameWidth + statusWidth + 2 * gap + actionsWidth <= available;
         var statusOnFirstLine = nameWidth + gap + statusWidth <= available
             - (actionsOnFirstLine ? actionsWidth + gap : 0f);
         var titleWidth = actionsOnFirstLine && actionsWidth > 0 ? available - actionsWidth - gap : available;
-        var tint = ToneColour(tone);
+        var tint = plugin ? PluginTint(tone) : ToneColour(tone);
         var drawList = ImGui.GetWindowDrawList();
 
         ImGui.PushID(id);
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(gap, 3f * scale));
+        if (plugin) PushPluginButtons(tone);
         drawList.ChannelsSplit(2);
         drawList.ChannelsSetCurrent(1);
         try
         {
             ImGui.SetCursorScreenPos(content);
             ImGui.BeginGroup();
-            Wrapped(name, content.X + titleWidth);
+            using (emphasis ? ObsidianStyle.Type(ImGui.GetFontSize(), true, name) : default)
+                Wrapped(name, content.X + titleWidth);
             if (statusOnFirstLine)
                 ImGui.SameLine(0f, gap);
             DrawStatus(status, tone, tint, scale, right - (actionsOnFirstLine && actionsWidth > 0 ? actionsWidth + gap : 0f));
@@ -63,7 +105,7 @@ public static class SentinelStatusCard
             ImGui.SetCursorScreenPos(new Vector2(content.X, ImGui.GetCursorScreenPos().Y));
             if (!string.IsNullOrWhiteSpace(description))
             {
-                ImGui.PushStyleColor(ImGuiCol.Text, SentinelThemePalette.Muted);
+                ImGui.PushStyleColor(ImGuiCol.Text, emphasis ? Obsidian.Color(Obsidian.Silver) : SentinelThemePalette.Muted);
                 Wrapped(description, right);
                 ImGui.PopStyleColor();
             }
@@ -87,12 +129,25 @@ public static class SentinelStatusCard
                 : Vector4.Lerp(SentinelThemePalette.Surface, tint, 0.13f);
             var border = ObsidianStyle.Active || tone == SentinelCardTone.Neutral ? SentinelThemePalette.Border
                 : Vector4.Lerp(SentinelThemePalette.Border, tint, 0.36f);
+            var hovered = ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(minimum, maximum);
+            if (plugin)
+            {
+                fill = PluginBackground(tone, hovered, selected);
+                border = tone switch
+                {
+                    SentinelCardTone.Enabled => Obsidian.Color(0x297758),
+                    SentinelCardTone.Error => Obsidian.Color(0x8e3f49),
+                    _ => SentinelThemePalette.Border,
+                };
+                if (selected) border = tint;
+                else if (hovered) border = Vector4.Lerp(border, tint, .4f);
+            }
             drawList.AddRectFilled(minimum, maximum, ImGui.GetColorU32(SentinelWindowOpacity.Background(fill)), 6f * scale);
-            drawList.AddRect(minimum, maximum, ImGui.GetColorU32(SentinelWindowOpacity.Background(border)), 6f * scale);
+            drawList.AddRect(minimum, maximum, ImGui.GetColorU32(SentinelWindowOpacity.Background(border)), 6f * scale,
+                ImDrawFlags.None, selected ? 2f * scale : 1f);
             drawList.ChannelsSetCurrent(1);
 
-            if (details is { Count: > 0 } && ImGui.IsWindowHovered() &&
-                ImGui.IsMouseHoveringRect(minimum, maximum))
+            if (details is { Count: > 0 } && hovered)
             {
                 ImGui.BeginTooltip();
                 ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 370f * scale);
@@ -107,9 +162,32 @@ public static class SentinelStatusCard
         finally
         {
             drawList.ChannelsMerge();
+            if (plugin) ImGui.PopStyleColor(5);
             ImGui.PopStyleVar();
             ImGui.PopID();
         }
+    }
+
+    private static Vector4 PluginTint(SentinelCardTone tone) => tone switch
+    {
+        SentinelCardTone.Enabled => Obsidian.Color(0x63efbb),
+        SentinelCardTone.Error => Obsidian.Color(0xff9197),
+        _ => Obsidian.Color(0xb3b8bc),
+    };
+
+    private static void PushPluginButtons(SentinelCardTone tone)
+    {
+        var (normal, hover, active, edge) = tone switch
+        {
+            SentinelCardTone.Enabled => (0x20483cu, 0x24654du, 0x287959u, 0x428768u),
+            SentinelCardTone.Error => (0x52272du, 0x7b353du, 0x923c47u, 0x9a4953u),
+            _ => (0x2b2e31u, 0x3a3d42u, 0x464a4eu, 0x54585cu),
+        };
+        ImGui.PushStyleColor(ImGuiCol.Text, Obsidian.Color(Obsidian.Ink));
+        ImGui.PushStyleColor(ImGuiCol.Button, Obsidian.Color(normal));
+        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, Obsidian.Color(hover));
+        ImGui.PushStyleColor(ImGuiCol.ButtonActive, Obsidian.Color(active));
+        ImGui.PushStyleColor(ImGuiCol.Border, Obsidian.Color(edge));
     }
 
     private static Vector4 ToneColour(SentinelCardTone tone) => tone switch

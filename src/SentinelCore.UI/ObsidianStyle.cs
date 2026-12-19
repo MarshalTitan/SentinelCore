@@ -39,7 +39,7 @@ public sealed class ObsidianFonts : IDisposable
                         {
                             SizePx = px,
                             PixelSnapH = true,
-                            GlyphRanges = [0x20, 0x024f, 0x2000, 0x206f, 0x20ac, 0x20ac, 0]
+                            GlyphRanges = [0x20, 0x024f, 0x2000, 0x206f, 0x20ac, 0x20ac, 0x2212, 0x2212, 0x2264, 0x2265, 0]
                         };
                         var font = b.AddFontFromStream(stream, cfg, true, source);
                         b.Font = font;
