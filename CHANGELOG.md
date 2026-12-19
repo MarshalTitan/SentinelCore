@@ -1,3 +1,7 @@
+# 0.7.0.1
+
+Registers all 21 Sentinel entries in the shared Hub directory and exposes versioned settings, summary and capability contracts through SentinelHost.
+
 # 0.7.0.0
 
 Adds per-game activity ownership across isolated plugin contexts, local production IPC contracts and inventory bounds. Retains the existing assembly binding version.

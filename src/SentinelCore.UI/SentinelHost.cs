@@ -56,11 +56,19 @@ public sealed class SentinelHost : IDisposable
                 catch (Exception) { /* Optional. Local commands continue to work. */ }
             }
             Register("Summary", summary);
+            if (Ipc.HubDirectory.Find(id) is { } registration && registration.Command == command)
+            {
+                var metadata = registration.Describe(capture != null);
+                Register("Registration", () => metadata);
+                Register("OpenSettings", () => { Show(); return true; });
+            }
             if (capture != null)
                 Register("Capture", () => { if (!capture()) return false; Show(); return true; });
         }
         catch { Dispose(); throw; }
     }
+
+    public void Reveal() => panel.Reveal();
 
     public void Dispose()
     {

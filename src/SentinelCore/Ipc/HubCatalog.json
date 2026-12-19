@@ -1,0 +1,299 @@
+[
+  {
+    "Id": "SRankSentinel",
+    "Name": "S Rank Sentinel",
+    "Command": "/sranksentinel",
+    "Description": "S/SS hunts; detailed hunt policy stays here.",
+    "Icon": "Target",
+    "ShortTitle": "S Rank",
+    "Adapter": "Bridge",
+    "Integrations": [
+      "vnavmesh",
+      "Lifestream",
+      "HuntAlerts",
+      "SonarPlugin",
+      "BossMod"
+    ]
+  },
+  {
+    "Id": "SentinelHUD",
+    "Name": "Sentinel HUD",
+    "Command": "/shud",
+    "Description": "Visual HUD, awareness, camera and editor.",
+    "Icon": "Grid",
+    "ShortTitle": "HUD",
+    "Adapter": "Bridge",
+    "Integrations": [
+      "Splatoon",
+      "SentinelHub"
+    ]
+  },
+  {
+    "Id": "ClassySentinel",
+    "Name": "Classy Sentinel",
+    "Command": "/classysentinel config",
+    "Description": "Gear-set launcher.",
+    "Icon": "Bag",
+    "ShortTitle": "Classy",
+    "Adapter": "Bridge",
+    "Integrations": [
+      "SentinelProfiles"
+    ]
+  },
+  {
+    "Id": "SentinelProfiles",
+    "Name": "Sentinel Profiles",
+    "Command": "/sprofiles",
+    "Description": "Manual three-state plugin profiles.",
+    "Icon": "Layers",
+    "ShortTitle": "S. Profiles",
+    "Adapter": "Bridge",
+    "Integrations": [
+      "SentinelHub"
+    ]
+  },
+  {
+    "Id": "SentinelRelay",
+    "Name": "Sentinel Relay",
+    "Command": "/srelay",
+    "Description": "Discord/FFXIV chat bridge.",
+    "Icon": "Plug",
+    "ShortTitle": "Relay",
+    "Adapter": "Bridge",
+    "Integrations": [
+      "SentinelHub"
+    ]
+  },
+  {
+    "Id": "SentinelTrain",
+    "Name": "Sentinel Train",
+    "Command": "/strain config",
+    "Description": "Hunt train riding and regional A-rank reports.",
+    "Icon": "Train",
+    "ShortTitle": "Train",
+    "Adapter": "Bridge",
+    "Integrations": [
+      "vnavmesh",
+      "Lifestream",
+      "HuntAlerts",
+      "SonarPlugin",
+      "BossMod"
+    ]
+  },
+  {
+    "Id": "SentinelLeves",
+    "Name": "Sentinel Leves",
+    "Command": "/sentinelleves",
+    "Description": "Selected kill-enemies battleleves.",
+    "Icon": "Book",
+    "ShortTitle": "Leves",
+    "Adapter": "Bridge",
+    "Integrations": [
+      "vnavmesh",
+      "BossMod"
+    ]
+  },
+  {
+    "Id": "SentinelScheduler",
+    "Name": "Sentinel Scheduler",
+    "Command": "/sscheduler",
+    "Description": "Fishing forecasts and supervised sessions.",
+    "Icon": "Clock",
+    "ShortTitle": "Scheduler",
+    "Adapter": "Bridge",
+    "Integrations": [
+      "WahTools",
+      "AutoPvPSeriesGrind",
+      "SentinelWorkshop"
+    ]
+  },
+  {
+    "Id": "SentinelRewind",
+    "Name": "Sentinel Rewind",
+    "Command": "/srewind",
+    "Description": "Local diagnostics timeline and issue capture.",
+    "Icon": "History",
+    "ShortTitle": "Rewind",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelHub"
+    ]
+  },
+  {
+    "Id": "SentinelDuo",
+    "Name": "Sentinel Duo",
+    "Command": "/sduo",
+    "Description": "Partner availability and shared activities.",
+    "Icon": "Layers",
+    "ShortTitle": "Duo",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelGoals",
+      "SentinelReset",
+      "SentinelAtlas"
+    ]
+  },
+  {
+    "Id": "SentinelGoals",
+    "Name": "Sentinel Goals",
+    "Command": "/sgoals",
+    "Description": "Pinned goals, progress and milestones.",
+    "Icon": "Star",
+    "ShortTitle": "Goals",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelDuo",
+      "SentinelWorkshop",
+      "SentinelExchange",
+      "SentinelGlamour"
+    ]
+  },
+  {
+    "Id": "SentinelInventory",
+    "Name": "Sentinel Inventory",
+    "Command": "/sinventory",
+    "Description": "Item search, cleanup suggestions and low supplies.",
+    "Icon": "BagCheck",
+    "ShortTitle": "Inventory",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelRoster",
+      "SentinelGlamour",
+      "SentinelWorkshop"
+    ]
+  },
+  {
+    "Id": "SentinelSpoils",
+    "Name": "Sentinel Spoils",
+    "Command": "/sspoils",
+    "Description": "Treasure chests, portals, loot and party splits.",
+    "Icon": "Bag",
+    "ShortTitle": "Spoils",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelHub"
+    ]
+  },
+  {
+    "Id": "SentinelFarms",
+    "Name": "Sentinel Farms",
+    "Command": "/sfarms",
+    "Description": "Repeat runs, clear times, loot and token exchanges.",
+    "Icon": "Target",
+    "ShortTitle": "Farms",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelGoals",
+      "SentinelInventory",
+      "SentinelDuo",
+      "SentinelExchange"
+    ]
+  },
+  {
+    "Id": "SentinelReset",
+    "Name": "Sentinel Reset",
+    "Command": "/sreset",
+    "Description": "Daily and weekly checklists, timers and allowances.",
+    "Icon": "Calendar",
+    "ShortTitle": "Reset",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelDuo",
+      "SentinelRoster"
+    ]
+  },
+  {
+    "Id": "SentinelRoster",
+    "Name": "Sentinel Roster",
+    "Command": "/sroster",
+    "Description": "Local character activity, storage and wealth.",
+    "Icon": "List",
+    "ShortTitle": "Roster",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelInventory",
+      "SentinelReset",
+      "SentinelGoals",
+      "SentinelWorkshop",
+      "SentinelExchange"
+    ]
+  },
+  {
+    "Id": "SentinelWorkshop",
+    "Name": "Sentinel Workshop",
+    "Command": "/sworkshop",
+    "Description": "Manage production orders and material requirements.",
+    "Icon": "Gear",
+    "ShortTitle": "Workshop",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelHub",
+      "SentinelInventory",
+      "SentinelExchange",
+      "SentinelAtlas",
+      "SentinelScheduler",
+      "GatherBuddyReborn",
+      "Lifestream",
+      "vnavmesh"
+    ]
+  },
+  {
+    "Id": "SentinelExchange",
+    "Name": "Sentinel Exchange",
+    "Command": "/sexchange",
+    "Description": "Browse rewards and track currency spending.",
+    "Icon": "Fork",
+    "ShortTitle": "Exchange",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelWorkshop",
+      "SentinelGlamour",
+      "SentinelAtlas",
+      "SentinelGoals",
+      "SentinelFarms"
+    ]
+  },
+  {
+    "Id": "SentinelGlamour",
+    "Name": "Sentinel Glamour",
+    "Command": "/sglamour",
+    "Description": "Plan outfits and find missing pieces.",
+    "Icon": "Brush",
+    "ShortTitle": "Glamour",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelAtlas",
+      "SentinelInventory",
+      "SentinelWorkshop",
+      "SentinelExchange",
+      "SentinelGoals"
+    ]
+  },
+  {
+    "Id": "SentinelAtlas",
+    "Name": "Sentinel Atlas",
+    "Command": "/satlas",
+    "Description": "Explore a territory and track objectives.",
+    "Icon": "Map",
+    "ShortTitle": "Atlas",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelDuo",
+      "SentinelExchange"
+    ]
+  },
+  {
+    "Id": "SentinelHub",
+    "Name": "Sentinel Hub",
+    "Command": "/shub",
+    "Description": "Optional ecosystem control center.",
+    "Icon": "Crest",
+    "ShortTitle": "Hub",
+    "Adapter": "Hub",
+    "Integrations": [
+      "SentinelProfiles",
+      "SentinelInventory",
+      "SentinelReset"
+    ]
+  }
+]

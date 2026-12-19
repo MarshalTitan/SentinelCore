@@ -102,3 +102,9 @@ The single-node restore/build avoids a NuGet SDK resolver race when two Dalamud 
 Acquire a SentinelActivityLease immediately before taking control. Retry only after checking the character, territory, provider availability and task state. The owner can acquire again without nesting. Only that instance can release it. Hold it until the action settles. Dispose it on unload. This is a cooperative in-process guard across plugin contexts, independent of Hub. Older providers require separate readiness checks. Never use a lease as proof that an unrelated movement provider is idle.
 
 Production IPC carries local observations and user-selected navigation requests. Treat unavailable responses as unknown. Storage observations have Unix timestamps in seconds and require verification before transfer. Opening a recipe, item or goal does not authorize a transaction.
+
+## Required Hub registration
+
+Add each plugin to [HubCatalog.json](src/SentinelCore/Ipc/HubCatalog.json). Register the exact internal name, display name, settings-only command, card label, supported icon and optional integrations. The directory also describes missing installations. Use the Summary adapter with SentinelHost. Supply a cached, permission-filtered summary of up to two lines and 160 characters. A disabled feature must never be enabled by rendering, loading or opening settings. The host advertises Registration.v1, Summary.v1 and OpenSettings.v1 under the plugin namespace. Capabilities describe available user actions. Hub accepts only reviewed settings routes and the existing explicit Rewind preview. The Bridge adapter is for known older releases only.
+
+Before publishing, verify the checklist in [Sentinel](https://github.com/MarshalTitan/Sentinel/blob/main/RELEASE_PROCESS.md). Test direct settings, availability, missing optional integrations, Quick Launch, card layout persistence and Profiles compatibility. Test independently with Hub unloaded.

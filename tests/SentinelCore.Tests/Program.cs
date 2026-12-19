@@ -15,6 +15,19 @@ var tests = new (string Name, Action Run)[]
     ("safe LIFO disposal", TestDisposal),
     ("plugin lifetime cancellation", TestLifetime),
     ("dynamic job classification", TestJobClassification),
+    ("Hub directory, opt-in metadata and safe open actions", () =>
+    {
+        if (HubDirectory.Entries.Count < 21) throw new Exception("Missing registrations");
+        foreach (var entry in HubDirectory.Entries)
+        {
+            if (HubDirectory.Find(entry.Id) != entry || !entry.Summary.EndsWith(".Summary.v1")) throw new Exception(entry.Id);
+            using var doc = System.Text.Json.JsonDocument.Parse(entry.Describe());
+            if (doc.RootElement.GetProperty("Actions").GetArrayLength() != 1 ||
+                doc.RootElement.GetProperty("Actions")[0].GetString() != "OpenSettings")
+                throw new Exception("Implicit remote action");
+        }
+        if (HubDirectory.Find("Unknown") != null) throw new Exception("Unregistered command");
+    }),
     ("versioned IPC conventions", TestIpcConventions),
     ("exclusive per-game lease across independent plugin contexts and production limits", LeaseTests.Run),
 };
