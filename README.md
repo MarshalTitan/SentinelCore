@@ -96,3 +96,9 @@ dotnet pack src/SentinelCore.UI/SentinelCore.UI.csproj -c Release -p:Platform=x6
 ```
 
 The single-node restore/build avoids a NuGet SDK resolver race when two Dalamud SDK projects are evaluated together. GitHub Actions downloads current Dalamud development files and performs this build on every push and pull request.
+
+## Production coordination
+
+Acquire a SentinelActivityLease immediately before taking control. Retry only after checking the character, territory, provider availability and task state. The owner can acquire again without nesting. Only that instance can release it. Hold it until the action settles. Dispose it on unload. This is a cooperative in-process guard across plugin contexts, independent of Hub. Older providers require separate readiness checks. Never use a lease as proof that an unrelated movement provider is idle.
+
+Production IPC carries local observations and user-selected navigation requests. Treat unavailable responses as unknown. Storage observations have Unix timestamps in seconds and require verification before transfer. Opening a recipe, item or goal does not authorize a transaction.

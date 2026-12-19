@@ -16,6 +16,7 @@ var tests = new (string Name, Action Run)[]
     ("plugin lifetime cancellation", TestLifetime),
     ("dynamic job classification", TestJobClassification),
     ("versioned IPC conventions", TestIpcConventions),
+    ("exclusive per-game lease across independent plugin contexts and production limits", LeaseTests.Run),
 };
 
 var failures = new List<string>();

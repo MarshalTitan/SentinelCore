@@ -1,3 +1,7 @@
+# 0.7.0.0
+
+Adds per-game activity ownership across isolated plugin contexts, local production IPC contracts and inventory bounds. Retains the existing assembly binding version.
+
 # 0.6.1.1
 
 [Shared UI](docs/MODERN_3.md) now includes full-card dependency states, optional table row colors and a scalable floating title bar. Consumers decide which dependencies are required for the active mode. The existing status API and assembly bindings remain compatible.
