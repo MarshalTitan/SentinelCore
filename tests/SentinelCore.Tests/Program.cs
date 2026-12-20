@@ -17,7 +17,7 @@ var tests = new (string Name, Action Run)[]
     ("dynamic job classification", TestJobClassification),
     ("Hub directory, opt-in metadata and safe open actions", () =>
     {
-        if (HubDirectory.Entries.Count < 21) throw new Exception("Missing registrations");
+        if (HubDirectory.Entries.Count < 22 || HubDirectory.Find("SentinelAzure")?.Command != "/sazure") throw new Exception("Missing registrations");
         foreach (var entry in HubDirectory.Entries)
         {
             if (HubDirectory.Find(entry.Id) != entry || !entry.Summary.EndsWith(".Summary.v1")) throw new Exception(entry.Id);

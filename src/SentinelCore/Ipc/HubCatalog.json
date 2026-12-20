@@ -283,6 +283,22 @@
     ]
   },
   {
+    "Id": "SentinelAzure",
+    "Name": "Sentinel Azure",
+    "Command": "/sazure",
+    "Description": "Track Blue Mage progress and plan spell acquisition.",
+    "Icon": "Book",
+    "ShortTitle": "Azure",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelHub",
+      "SentinelProfiles",
+      "vnavmesh",
+      "Lifestream",
+      "Questionable"
+    ]
+  },
+  {
     "Id": "SentinelHub",
     "Name": "Sentinel Hub",
     "Command": "/shub",
