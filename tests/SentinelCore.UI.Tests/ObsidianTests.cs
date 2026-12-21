@@ -131,6 +131,7 @@ internal static class ObsidianTests
     }
     public static unsafe void Panels()
     {
+        ThemeRenderingTests.Run();
         Require(new SentinelSignal(SignalSource.Train, SignalKind.ConfirmedA, 1).Valid, "Known event");
         Require(!new SentinelSignal(0, SignalKind.ConfirmedA).Valid &&
                 !new SentinelSignal(SignalSource.Hub, (SignalKind)450).Valid &&

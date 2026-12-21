@@ -181,10 +181,13 @@ public sealed class ObsidianArtwork
             for (int i = 0; i < 3; i++) c.Circle(dx, dy, c.Height * (.36f + .055f * i), 0x296653, 1);
             c.Icon(ObsidianIcon.Crest, dx, dy, c.Height * .55f, 0x468c77);
         }
-        var fade = c.Width < 780 ? .86f : .68f;
-        c.Fade(0x07090d, c.Width * fade, c.Height, .95f, false);
-        c.Fade(0x07090d, c.Width * fade, c.Height, .88f, false);
-        c.Edge(0, 0, c.Width, c.Height, 0x45494c, 14, 1);
+        bool light = Appearance.Styled && ThemeSpec.Contrast(Appearance.Current.Text, 0xffffff) >
+            ThemeSpec.Contrast(Appearance.Current.Text, 0);
+        var fade = light ? .92f : c.Width < 780 ? .86f : .68f;
+        uint shade = light ? 0x141618u : 0x07090du;
+        c.Fade(shade, c.Width * fade, c.Height, .95f, false);
+        c.Fade(shade, c.Width * fade, c.Height, .88f, false);
+        c.Edge(0, 0, c.Width, c.Height, Appearance.Styled ? Rule : 0x45494c, 14, 1);
     }
     public void Portrait(ObsidianCanvas c, ObsidianOptions options, ObsidianSubject subject, string rank)
     {

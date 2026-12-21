@@ -14,6 +14,7 @@ public readonly partial record struct ObsidianCanvas
     // Continuous line icons keep the same silhouette at rail, widget and launcher sizes.
     public void Icon(ObsidianIcon kind, float x, float y, float diameter, uint color = Ink)
     {
+        if (Appearance.Styled) diameter *= Appearance.Current.IconScale;
         var c = new ObsidianCanvas(Point(x - diameter / 2, y - diameter / 2), Scale * diameter / 32, 32, 32);
         var weight = diameter >= 45 ? 1.8f : 2.1f;
         void Path(params ReadOnlySpan<float> points)

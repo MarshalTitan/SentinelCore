@@ -26,6 +26,7 @@ public static class SentinelFloating
         var unit = MathF.Min(scale, MathF.Min(size.X / MinimumWidth, size.Y / HeaderHeight));
         var c = new ObsidianCanvas(ImGui.GetWindowPos(), unit, size.X / unit, size.Y / unit);
         var previous = ModernCanvas;
+        if (Appearance.Styled) obsidian = true;
         ModernCanvas = !obsidian;
         try
         {
@@ -33,15 +34,20 @@ public static class SentinelFloating
             using (SentinelWindowOpacity.PushForeground(opacity.Value))
             {
                 var fill = obsidian ? 0x151719u : 0x0c101eu;
-                var titleFill = obsidian ? 0x101214u : 0x10182du;
+                var titleFill = Appearance.Styled ? 0x101113u : obsidian ? 0x101214u : 0x10182du;
                 // A single layer keeps the canvas opacity identical in the header and body.
                 var draw = c.Draw;
-                draw.AddRectFilled(c.Origin, c.Point(c.Width, HeaderHeight), Surface(titleFill), 10 * unit,
+                float rounding = ObsidianCanvas.Round(10, HeaderHeight) * unit;
+                draw.AddRectFilled(c.Origin, c.Point(c.Width, HeaderHeight), Surface(titleFill), rounding,
                     collapsed ? ImDrawFlags.RoundCornersAll : ImDrawFlags.RoundCornersTop);
+                c.HeaderFinish(HeaderHeight, collapsed);
                 if (!collapsed && c.Height > HeaderHeight)
                 {
-                    draw.AddRectFilled(c.Point(0, HeaderHeight), c.Point(c.Width, c.Height), Surface(fill),
-                        10 * unit, ImDrawFlags.RoundCornersBottom);
+                    var t = Appearance.Current;
+                    float haze = Appearance.Styled && t.Kind == SentinelThemeKind.Crystal && t.Effects
+                        ? t.Glass * (1 - .6f * t.Blur) : 0;
+                    draw.AddRectFilled(c.Point(0, HeaderHeight), c.Point(c.Width, c.Height), Surface(fill, 1 - haze * .26f),
+                        rounding, ImDrawFlags.RoundCornersBottom);
                     c.Line(1, HeaderHeight, c.Width - 2, HeaderHeight, Rule, 1, .8f);
                 }
                 c.Edge(.5f, .5f, c.Width - 1, c.Height - 1, Rule, 10, 1);

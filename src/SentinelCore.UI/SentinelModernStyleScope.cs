@@ -121,18 +121,31 @@ public sealed class SentinelModernStyleScope : IDisposable
     private void PushColour(ImGuiCol colour, Vector4 value)
     {
         if (ObsidianStyle.Active) return;
+        if(Appearance.Styled && colour!=ImGuiCol.BorderShadow)
+            value=ObsidianStyle.Native(colour,0) with {W=value.W};
         ImGui.PushStyleColor(colour, value);
         colourCount++;
     }
 
     private void PushVariable(ImGuiStyleVar variable, float value)
     {
+        if (Appearance.Styled)
+        {
+            var t=Appearance.Current;
+            if (variable is ImGuiStyleVar.FrameRounding or ImGuiStyleVar.WindowRounding or ImGuiStyleVar.GrabRounding
+                or ImGuiStyleVar.ChildRounding or ImGuiStyleVar.PopupRounding or ImGuiStyleVar.ScrollbarRounding)
+                value*=t.Radius/10;
+            if (variable is ImGuiStyleVar.WindowBorderSize or ImGuiStyleVar.ChildBorderSize or ImGuiStyleVar.FrameBorderSize)
+                value*=t.BorderWidth;
+        }
         ImGui.PushStyleVar(variable, value);
         variableCount++;
     }
 
     private void PushVariable(ImGuiStyleVar variable, Vector2 value)
     {
+        if (Appearance.Styled && variable is ImGuiStyleVar.ItemSpacing or ImGuiStyleVar.ItemInnerSpacing)
+            value*=Appearance.Current.Spacing*(Appearance.Current.Compact?.8f:1f);
         ImGui.PushStyleVar(variable, value);
         variableCount++;
     }

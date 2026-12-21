@@ -18,7 +18,13 @@ public sealed class ObsidianFonts : IDisposable
     private bool started;
     private bool disposed;
 
-    public ObsidianFonts(IDalamudPluginInterface plugin) => this.plugin = plugin;
+    private readonly IDisposable? legacySession;
+    public ObsidianFonts(IDalamudPluginInterface plugin)
+    {
+        this.plugin=plugin;
+        // The original standalone Leves host predates SentinelHost.
+        if (plugin.InternalName=="SentinelLeves") legacySession=Appearance.Attach(plugin,plugin.InternalName);
+    }
     public ObsidianFonts(Func<int, bool, ImFontPtr> lookup) => this.lookup = lookup;
     internal void Prepare()
     {
@@ -91,6 +97,7 @@ public sealed class ObsidianFonts : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        legacySession?.Dispose();
         foreach (var h in handles.Values) h.Dispose();
         handles.Clear();
         atlas?.Dispose();
@@ -103,6 +110,8 @@ public static class ObsidianStyle
     [ThreadStatic] private static int depth;
     [ThreadStatic] private static ObsidianFonts? fonts;
     [ThreadStatic] private static float multiplier;
+    [ThreadStatic] private static bool reducedMotion;
+    internal static bool Motion => !reducedMotion && Appearance.Current.Motion;
     internal static float Dpi => MathF.Max(.25f, ImGui.GetIO().FontGlobalScale);
     public static bool Active => depth != 0 && !Obsidian.ModernCanvas;
     public static float Scale => Dpi * (Active ? multiplier : 1);
@@ -113,14 +122,18 @@ public static class ObsidianStyle
             label.AsSpan().IndexOfAnyInRange('\u2e80', '\uffff') >= 0)) return default;
         return fonts?.Use(px, bold) ?? default;
     }
-    private static readonly string[] Themes = ["Classic", "Modern 2", "Modern 3 / Obsidian"];
-    private static readonly string[] Modern = ["Modern 2", "Modern 3 / Obsidian"];
+    private static readonly string[] Themes = ThemeSpec.BuiltIns.Select(x=>x.Name).ToArray();
+    private static readonly string[] Modern = Themes[1..];
     public static bool SelectTheme(ref int theme, bool classic = true)
     {
         var choices = classic ? Themes : Modern;
-        var index = Math.Clamp(theme - (classic ? 0 : 1), 0, choices.Length - 1);
+        var index = Appearance.Managed ? Array.IndexOf(choices,Appearance.Caption) :
+            Math.Clamp(theme - (classic ? 0 : 1), 0, choices.Length - 1);
+        if (index<0) ImGui.TextUnformatted(Appearance.Caption);
         if (!ImGui.Combo("Window theme", ref index, choices, choices.Length)) return false;
-        theme = index + (classic ? 0 : 1);
+        var chosen = index + (classic ? 0 : 1);
+        Appearance.ChooseLocal(ThemeSpec.BuiltIns[chosen]);
+        theme = Math.Min(2,chosen);
         return true;
     }
     public static bool Checkbox(string label, ref bool value)
@@ -159,35 +172,86 @@ public static class ObsidianStyle
         (ImGuiCol.TableBorderStrong,Rule),(ImGuiCol.TableBorderLight,0x35383b),
         (ImGuiCol.TextSelectedBg,0x235f49),(ImGuiCol.NavHighlight,Mint),(ImGuiCol.DragDropTarget,Mint)
     ];
+    internal static Vector4 Native(ImGuiCol key, uint rgb)
+    {
+        if (!Appearance.Styled) return Color(rgb);
+        var t = Appearance.Current;
+        return key switch
+        {
+            ImGuiCol.Text => Direct(t.Text),
+            ImGuiCol.TextDisabled => Direct(t.Subtext, .82f),
+            ImGuiCol.WindowBg or ImGuiCol.ChildBg => Direct(t.Background),
+            ImGuiCol.MenuBarBg or ImGuiCol.TitleBg or ImGuiCol.TitleBgCollapsed or ImGuiCol.ScrollbarBg => Direct(t.Sidebar),
+            ImGuiCol.PopupBg or ImGuiCol.TabUnfocused => Direct(t.Card),
+            ImGuiCol.Button or ImGuiCol.FrameBg or ImGuiCol.Tab or ImGuiCol.TableHeaderBg =>
+                Vector4.Lerp(Direct(t.Card), Direct(t.Text), t.Kind == SentinelThemeKind.Imperial ? .075f : .055f),
+            ImGuiCol.CheckMark => Direct(t.Toggle),
+            ImGuiCol.Border or ImGuiCol.Separator or ImGuiCol.TableBorderStrong => Direct(t.Border),
+            ImGuiCol.TableBorderLight => Direct(t.Border, .58f),
+            ImGuiCol.ScrollbarGrab or ImGuiCol.ResizeGrip => Direct(t.Border),
+            ImGuiCol.ScrollbarGrabHovered or ImGuiCol.ResizeGripHovered or ImGuiCol.SeparatorHovered or
+                ImGuiCol.SliderGrabActive => Direct(t.Secondary),
+            ImGuiCol.TabHovered or ImGuiCol.FrameBgHovered or ImGuiCol.ButtonHovered or ImGuiCol.HeaderHovered => Direct(t.Hover),
+            ImGuiCol.Header or ImGuiCol.HeaderActive or ImGuiCol.TabActive or ImGuiCol.TitleBgActive or
+                ImGuiCol.FrameBgActive or ImGuiCol.ButtonActive or ImGuiCol.TabUnfocusedActive => Direct(t.Selected),
+            ImGuiCol.TextSelectedBg => Direct(t.Accent, .38f),
+            _ => Direct(t.Accent)
+        };
+    }
+
     public static Scope Push(ObsidianOptions? options, ObsidianFonts? fontSet = null, float panelScale = 1)
         => new(options, fontSet, panelScale);
     public readonly struct Scope : IDisposable
     {
-        private readonly bool enabled;
+        private readonly bool enabled, styled, priorReducedMotion;
         private readonly ObsidianFonts? previous;
         private readonly float old;
         private readonly ObsidianFonts.Selection body;
         internal Scope(ObsidianOptions? options, ObsidianFonts? set, float panelScale)
         {
             previous = fonts; old = multiplier;
+            priorReducedMotion = reducedMotion;
+            reducedMotion |= options?.ReducedMotion == true;
             set?.Prepare();
             fonts = set;
             multiplier = (options?.TextScale ?? 1) * Math.Clamp(panelScale, .5f, 2);
             depth++;
             enabled = true;
-            body = Type(19 * Scale, false);
-            foreach (var (key, rgb) in Colors) ImGui.PushStyleColor(key, Color(rgb));
-            ImGui.PushStyleColor(ImGuiCol.TableRowBgAlt, Color(0x939998, .065f));
-            ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 6 * Scale);
-            ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 9 * Scale);
-            ImGui.PushStyleVar(ImGuiStyleVar.GrabRounding, 9 * Scale);
-            ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 9 * Scale);
+            styled = Appearance.Styled;
+            var t = Appearance.Current;
+            body = Type(19 * Scale * (styled ? t.TextScale : 1), false);
+            foreach (var (key, rgb) in Colors) ImGui.PushStyleColor(key, Native(key, rgb));
+            ImGui.PushStyleColor(ImGuiCol.TableRowBgAlt, styled ? Direct(t.Text, .053f) : Color(0x939998, .065f));
+            float curve = Scale * (styled ? t.Radius / 10 : 1);
+            ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 6 * curve);
+            ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 9 * curve);
+            ImGui.PushStyleVar(ImGuiStyleVar.GrabRounding, 9 * curve);
+            ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 9 * curve);
+            if (styled)
+            {
+                ImGui.PushStyleColor(ImGuiCol.PlotLines, Direct(t.Secondary));
+                ImGui.PushStyleColor(ImGuiCol.PlotLinesHovered, Direct(t.Accent));
+                ImGui.PushStyleColor(ImGuiCol.PlotHistogram, Direct(t.Progress));
+                ImGui.PushStyleColor(ImGuiCol.PlotHistogramHovered, Direct(t.Secondary));
+                ImGui.PushStyleColor(ImGuiCol.ModalWindowDimBg, Direct(0, t.Dimming));
+                ImGui.PushStyleColor(ImGuiCol.NavWindowingHighlight, Direct(t.Accent));
+                ImGui.PushStyleColor(ImGuiCol.NavWindowingDimBg, Direct(0, t.Dimming));
+                ImGui.PushStyleColor(ImGuiCol.BorderShadow, Direct(0, t.Effects ? t.Shadow * .66f : 0));
+                ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, 10 * curve);
+                ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, 8 * curve);
+                ImGui.PushStyleVar(ImGuiStyleVar.TabRounding, 6 * curve);
+                ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, t.BorderWidth * Scale);
+                ImGui.PushStyleVar(ImGuiStyleVar.PopupBorderSize, t.BorderWidth * Scale);
+                ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, t.BorderWidth * Scale);
+                ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(8, 5) * Scale * t.Spacing * (t.Compact ? .75f : 1));
+            }
         }
         public void Dispose()
         {
             if (!enabled) return;
+            if (styled) { ImGui.PopStyleVar(7); ImGui.PopStyleColor(8); }
             ImGui.PopStyleVar(4); ImGui.PopStyleColor(Colors.Length + 1);
-            body.Dispose(); depth--; fonts = previous; multiplier = old;
+            body.Dispose(); depth--; fonts = previous; multiplier = old; reducedMotion = priorReducedMotion;
         }
     }
 }

@@ -31,8 +31,8 @@ public sealed class SentinelModernMotion : IDisposable
             throw new ArgumentOutOfRangeException(nameof(frameDeltaTime));
 
         frame++;
-        deltaTime = Math.Clamp(frameDeltaTime, 0f, MaximumDeltaTime);
-        reducedMotion = useReducedMotion;
+        deltaTime = Math.Clamp(frameDeltaTime * (Appearance.Styled ? Appearance.Current.Speed : 1), 0f, MaximumDeltaTime);
+        reducedMotion = useReducedMotion || Appearance.Styled && !Appearance.Current.Motion;
         if (!reducedMotion)
             elapsedSeconds += deltaTime;
 

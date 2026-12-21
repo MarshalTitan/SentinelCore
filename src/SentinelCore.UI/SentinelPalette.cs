@@ -12,13 +12,13 @@ public sealed record SentinelRolePalette(
 
 public static class SentinelPalette
 {
-    public static readonly Vector4 WindowBackground = new(0.026f, 0.031f, 0.040f, 0.96f);
-    public static readonly Vector4 PanelBackground = new(0.055f, 0.064f, 0.082f, 0.98f);
-    public static readonly Vector4 Border = new(0.58f, 0.47f, 0.27f, 0.92f);
-    public static readonly Vector4 HeaderGold = new(0.92f, 0.78f, 0.44f, 1f);
-    public static readonly Vector4 AccentBlue = new(0.20f, 0.78f, 0.96f, 1f);
-    public static readonly Vector4 Text = new(0.94f, 0.95f, 0.97f, 1f);
-    public static readonly Vector4 MutedText = new(0.62f, 0.66f, 0.72f, 1f);
+    public static Vector4 WindowBackground => Appearance.Styled ? SentinelThemePalette.Canvas : new(0.026f, 0.031f, 0.040f, 0.96f);
+    public static Vector4 PanelBackground => Appearance.Styled ? SentinelThemePalette.Surface : new(0.055f, 0.064f, 0.082f, 0.98f);
+    public static Vector4 Border => Appearance.Styled ? SentinelThemePalette.Border : new(0.58f, 0.47f, 0.27f, 0.92f);
+    public static Vector4 HeaderGold => Appearance.Styled ? SentinelThemePalette.AccentStrong : new(0.92f, 0.78f, 0.44f, 1f);
+    public static Vector4 AccentBlue => Appearance.Styled ? SentinelThemePalette.Accent : new(0.20f, 0.78f, 0.96f, 1f);
+    public static Vector4 Text => Appearance.Styled ? SentinelThemePalette.Text : new(0.94f, 0.95f, 0.97f, 1f);
+    public static Vector4 MutedText => Appearance.Styled ? SentinelThemePalette.Muted : new(0.62f, 0.66f, 0.72f, 1f);
 
     public static SentinelRolePalette ForRole(RoleHue role) => role switch
     {

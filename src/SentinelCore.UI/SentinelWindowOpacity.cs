@@ -25,7 +25,10 @@ public readonly record struct SentinelWindowOpacity(float Value, Action<float> C
         => colour with { W = colour.W * (surfaceFactor ?? 1f) };
 
     /// <summary>Scope to the main window and any controls, menus or popups it draws.</summary>
-    public static ForegroundScope PushForeground(float value) => new(Normalize(value));
+    public static float Effective(float value) => Appearance.Styled
+        ? Appearance.Current.Effects ? Normalize(value * Appearance.Current.WindowOpacity) : 1f
+        : Normalize(value);
+    public static ForegroundScope PushForeground(float value) => new(Effective(value));
 
     public readonly struct ForegroundScope : IDisposable
     {

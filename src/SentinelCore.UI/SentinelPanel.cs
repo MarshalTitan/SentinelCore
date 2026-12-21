@@ -44,7 +44,7 @@ public sealed class SentinelPanel : IDisposable
         this.draw = draw;
         this.fonts = fonts;
         prefs.Design ??= new();
-        if (prefs.Theme != 1) prefs.Theme = Obsidian.Theme;
+        if (prefs.Theme is <0 or >4) prefs.Theme = Obsidian.Theme;
         prefs.Opacity = SentinelWindowOpacity.Normalize(prefs.Opacity);
         prefs.Page = Math.Clamp(prefs.Page, 0, pages.Length);
     }
@@ -74,7 +74,7 @@ public sealed class SentinelPanel : IDisposable
         var extent = viewport.WorkSize;
         if (extent.X < 1 || extent.Y < 1) extent = io.DisplaySize;
         var origin = viewport.WorkPos;
-        bool mini = prefs.Minimized, dark = prefs.Theme == Obsidian.Theme;
+        bool mini = prefs.Minimized, dark = Appearance.Resolve(prefs.Theme) >= Obsidian.Theme;
         var min = Vector2.Min(extent, new Vector2(680, mini ? 48 : 410) * scale);
         var max = mini ? new Vector2(extent.X, min.Y) : extent;
         var wanted = new Vector2(float.IsFinite(prefs.Width) ? prefs.Width : 1084,
@@ -109,7 +109,7 @@ public sealed class SentinelPanel : IDisposable
                 if (dark) flags = SentinelModernWindowChrome.UseCustomHeader(flags | ImGuiWindowFlags.NoBackground);
                 else
                 {
-                    ImGui.SetNextWindowBgAlpha(prefs.Opacity);
+                    ImGui.SetNextWindowBgAlpha(SentinelWindowOpacity.Effective(prefs.Opacity));
                     if (mini) flags |= ImGuiWindowFlags.NoTitleBar;
                 }
                 var visible = ImGui.Begin(title + "###" + title, ref open, flags);
@@ -183,9 +183,9 @@ public sealed class SentinelPanel : IDisposable
         c.Text("Appearance", 6, 40, 34, c.Width - 12, bold: true);
         c.Cursor(6, 82);
         var theme = prefs.Theme;
-        if (ObsidianStyle.SelectTheme(ref theme, false)) { prefs.Theme = theme; first = true; save(); }
+        if (ObsidianStyle.SelectTheme(ref theme)) { prefs.Theme = theme; first = true; save(); }
         prefs.Design.DrawTextSize(save);
-        if (prefs.Theme != Obsidian.Theme) return;
+        if (Appearance.Resolve(prefs.Theme) < Obsidian.Theme) return;
         bool icons = prefs.Design.IconRail;
         if (ObsidianStyle.Checkbox("Compact navigation", ref icons)) { prefs.Design.IconRail = icons; save(); }
     }

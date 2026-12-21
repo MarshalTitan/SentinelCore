@@ -18,6 +18,7 @@ public sealed class SentinelHost : IDisposable
         Action<int, ObsidianCanvas> content, Action extra, Func<string, bool> handle,
         Func<string> summary, Func<bool>? capture = null)
     {
+        cleanup.Push(Appearance.Attach(pi,id).Dispose);
         Fonts = new ObsidianFonts(pi);
         cleanup.Push(Fonts.Dispose);
         panel = new SentinelPanel(settings, title, pages, save, content, Fonts);

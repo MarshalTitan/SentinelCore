@@ -103,7 +103,7 @@ jobs:
             Write-Host 'Exact-source release already exists; assets left immutable.'
           }
           else {
-            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Registers Sentinel Azure in the Hub companion directory with a settings-only launch command. Existing assembly bindings remain unchanged.'
+            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Adds Crystal and Imperial, nine color presets, layout and motion options, sanitized profile settings and versioned local Hub synchronization. Includes native rendering tests. No additional plugin is required.'
             if ($LASTEXITCODE -ne 0) { throw 'Release creation failed.' }
           }
 
