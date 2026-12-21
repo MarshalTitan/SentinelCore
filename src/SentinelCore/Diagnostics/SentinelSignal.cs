@@ -15,6 +15,16 @@ public enum SignalSource
     Profiles,
     HUD,
     Classy,
+    Spoils,
+    Farms,
+    Reset,
+    Roster,
+    Workshop,
+    Exchange,
+    Glamour,
+    Atlas,
+    Azure,
+    PvP,
 }
 
 public enum SignalKind
@@ -86,6 +96,10 @@ public enum SignalKind
     TeleportFailed,
     InstanceRequested,
     PartyChanged,
+    ActionFailed,
+    WorkflowFailed,
+    Interrupted,
+    UnexpectedStop,
 }
 
 /// <summary>Only known codes and small counters are accepted by the local v1 channel.</summary>

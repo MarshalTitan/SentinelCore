@@ -28,6 +28,20 @@ var tests = new (string Name, Action Run)[]
         }
         if (HubDirectory.Find("Unknown") != null) throw new Exception("Unregistered command");
     }),
+    ("workflow transport, stale actions and conflicting owners", () =>
+    {
+        var paused = new WorkflowState("Paused", "Leves", "Turn in", 1, 3, 90, CanResume:true, CanStop:true);
+        if (WorkflowState.Decode(paused.Encode()) != paused ||
+            paused.Allows("Start","A","") || paused.Allows("Resume","A","B") ||
+            !paused.Allows("Stop","A","B") || !paused.Allows("Resume","A","") ||
+            paused.Allows("/echo run","A","") ||
+            (paused with { Phase="Running" }).Allows("Resume","A","A") ||
+            (paused with { Step="bad\ninput" }).Valid || (paused with { Task=null! }).Valid ||
+            WorkflowState.Decode("{}") != null || WorkflowState.Decode("bad") != null ||
+            WorkflowState.Decode(new string('0',8193)) != null) throw new Exception("Bad workflow dispatch.");
+        if (!new SentinelSignal(SignalSource.Azure, SignalKind.WorkflowFailed).Valid ||
+            new SentinelSignal(SignalSource.Workshop, SignalKind.Interrupted, -1).Valid) throw new Exception("Bad event filter.");
+    }),
     ("versioned IPC conventions", TestIpcConventions),
     ("exclusive per-game lease across independent plugin contexts and production limits", LeaseTests.Run),
 };
