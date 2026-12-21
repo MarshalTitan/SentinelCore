@@ -13,6 +13,7 @@ public static partial class Appearance
     private const string ProfileChannel="Sentinel.SentinelHub.Appearance.Profile.v1";
     private static string Channel(string id)=>$"Sentinel.{id}.Appearance.Apply.v1";
     private static Session? active;
+    internal static bool Attached => active!=null;
     [ThreadStatic] private static ThemeSpec? preview;
     private static ThemeSpec? Effective => preview ?? active?.Effective;
     public static bool Managed => Effective!=null;
@@ -169,7 +170,7 @@ public static partial class Appearance
         {
             Settings=next;
             Effective=next.For(id);
-            Style=Effective is {} t && t!=ThemeSpec.BuiltIns[2] && t!=ThemeSpec.BuiltIns[1];
+            Style=Effective is {} t && (id=="SentinelLeves" || t!=ThemeSpec.BuiltIns[2] && t!=ThemeSpec.BuiltIns[1]);
         }
         private void Register(Action add,Action remove)
         {

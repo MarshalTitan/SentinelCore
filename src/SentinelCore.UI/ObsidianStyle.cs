@@ -23,7 +23,7 @@ public sealed class ObsidianFonts : IDisposable
     {
         this.plugin=plugin;
         // The original standalone Leves host predates SentinelHost.
-        if (plugin.InternalName=="SentinelLeves") legacySession=Appearance.Attach(plugin,plugin.InternalName);
+        if (!Appearance.Attached && plugin.InternalName=="SentinelLeves") legacySession=Appearance.Attach(plugin,plugin.InternalName);
     }
     public ObsidianFonts(Func<int, bool, ImFontPtr> lookup) => this.lookup = lookup;
     internal void Prepare()

@@ -1,6 +1,6 @@
 # Sentinel Core
 
-[Appearance guide](docs/APPEARANCE.md) · Core 0.8.0.0 adds live themes, a portable cosmetic format and optional Hub coordination.
+[Appearance guide](docs/APPEARANCE.md) · [Theme gallery](docs/themes/README.md) · Core 0.8.0.1 adds live themes, a portable cosmetic format and optional Hub coordination.
 
 Sentinel Core is the opt-in development foundation for future MarshalTitan Sentinel plugins. It is a set of versioned libraries, not an installable Dalamud plugin, not a catalog entry, and not a shared runtime service.
 
