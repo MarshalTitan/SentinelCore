@@ -3,6 +3,8 @@ using SentinelCore.UI;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Appearance sync across isolated plugin assemblies", () =>
+        AppearanceHarness.Run(Path.GetTempPath(), File.ReadAllBytes(typeof(Appearance).Assembly.Location))),
     ("Appearance boundaries, motion, contrast and profile payloads", AppearanceTests.Run),
     ("Dependency rows reflect current requirements, including their action area", FloatingTests.DependencyCards),
     ("Floating header input, independent opacity and scaled scrolling content", FloatingTests.Header),
