@@ -7,6 +7,24 @@ using SentinelCore.Lifecycle;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("live evidence, time budgets and safe preference projection", () =>
+    {
+        var leve=new ActivityOffer("Leve","Leve","Two queued","XP",10,20,50,2,1,1500,3,4,2);
+        var urgent=leve with { Title="Closing", Minutes=4, DeadlineUtc=1300, TravelMinutes=0 };
+        PlanStep[] candidates=[new("SentinelLeves",leve),new("SentinelLeves",urgent),new("Other",urgent)];
+        if (ActivityOffer.Decode("oops").Length!=0 || ActivityOffer.Decode(ActivityOffer.Encode([leve,leve,leve with { Minutes=-1 }])).Length!=1)
+            throw new Exception("Malformed evidence");
+        if(Agenda.Build(candidates,30,1000).Single().Offer!=urgent ||
+           Agenda.Build(candidates,3,1000).Count!=0 ||
+           Agenda.Build(candidates,0,1000,interests:["Craft"]).Count!=0)
+            throw new Exception("Deadline or activity overrides");
+        var valid=new PreferencePart("SentinelGoals","0.1.0.0","{\"Compact\":true}");
+        var point=new RestorePoint(1,"Local label",1234,[valid]);
+        if(!valid.Valid || valid.Compatible("0.1.0.1") || RestorePoint.Import(point.Portable())==null ||
+           point.Portable().Contains("Local label") || PreferencePart.Safe("{\"Token\":42}") ||
+           PreferencePart.Safe("{\"Flags\":\"unsafe\"}") || PreferencePart.Safe("{\"Option\":1,\"option\":2}"))
+            throw new Exception("Preference scope");
+    }),
     ("shared navigation and sanitized diagnostics", NavigationTests.Run),
     ("four-part versions", TestVersions),
     ("identity validation", TestIdentity),
