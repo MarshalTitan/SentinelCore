@@ -299,6 +299,22 @@
     ]
   },
   {
+    "Id": "SentinelPrism",
+    "Name": "Sentinel Prism",
+    "Command": "/sprism",
+    "Description": "Style native windows and HUD backgrounds with Liquid Crystal.",
+    "Icon": "Brush",
+    "ShortTitle": "Prism",
+    "Adapter": "Summary",
+    "Integrations": [
+      "SentinelHub",
+      "SentinelHUD",
+      "SentinelProfiles",
+      "Penumbra",
+      "Aetherment"
+    ]
+  },
+  {
     "Id": "SentinelHub",
     "Name": "Sentinel Hub",
     "Command": "/shub",

@@ -7,6 +7,26 @@ using SentinelCore.Lifecycle;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("native appearance identity, replay-safe options and bounded replies", () =>
+    {
+        var row = HubDirectory.Find("SentinelPrism");
+        if (row is not { Command: "/sprism", Adapter: "Summary" } ||
+            SentinelIpcContract.Endpoint(row.Id, "Native") != NativeAppearance.Channel ||
+            !row.Integrations.Contains("SentinelHUD") || !row.Integrations.Contains("SentinelProfiles"))
+            throw new Exception("Missing native appearance identity");
+        var state = new NativeAppearance(1, false, "Liquid Crystal", ["Liquid Crystal"], ["Evening"],
+            1, 78, false, "Preview", "", 0);
+        var raw = System.Text.Json.JsonSerializer.Serialize(state);
+        var reply = NativeAppearance.Decode(raw);
+        if (reply is null || !reply.Allows("preset:Evening") || !reply.Allows("theme:Liquid Crystal") ||
+            !reply.Allows("opacity:100") || !reply.Allows("off") || !reply.Allows("restore") ||
+            reply.Allows("preset:Another") || reply.Allows("opacity:101") || reply.Allows("quality:4") ||
+            reply.Allows("/sprism on") || NativeAppearance.Decode("{}") != null ||
+            NativeAppearance.Decode(raw.Replace("Evening", "##invalid")) != null ||
+            NativeAppearance.Decode(raw.Replace("\"Schema\":1", "\"Schema\":2")) != null ||
+            NativeAppearance.Decode(new string(' ', 33000)) != null)
+            throw new Exception("Invalid Prism IPC validation");
+    }),
     ("live evidence, time budgets and safe preference projection", () =>
     {
         var leve=new ActivityOffer("Leve","Leve","Two queued","XP",10,20,50,2,1,1500,3,4,2);
@@ -35,7 +55,7 @@ var tests = new (string Name, Action Run)[]
     ("dynamic job classification", TestJobClassification),
     ("Hub directory, opt-in metadata and safe open actions", () =>
     {
-        if (HubDirectory.Entries.Count < 22 || HubDirectory.Find("SentinelAzure")?.Command != "/sazure") throw new Exception("Missing registrations");
+        if (HubDirectory.Entries.Count < 23 || HubDirectory.Find("SentinelAzure")?.Command != "/sazure") throw new Exception("Missing registrations");
         foreach (var entry in HubDirectory.Entries)
         {
             if (HubDirectory.Find(entry.Id) != entry || !entry.Summary.EndsWith(".Summary.v1")) throw new Exception(entry.Id);
