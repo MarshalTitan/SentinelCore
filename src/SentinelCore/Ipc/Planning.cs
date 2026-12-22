@@ -61,9 +61,10 @@ public static class Agenda
                 (surprise?rng.Next(260):variation==0?0:rng.Next(50)))).ToList();
         while(plan.Count<24)
         {
-            var best=choices.Where(x=>x.Step.Cost<=remaining &&
-                    (x.Step.Offer.DeadlineUtc==0 || now+x.Step.Cost*60L<=x.Step.Offer.DeadlineUtc))
-                .MaxBy(x=>Score(x.Step.Offer,now,territory,job,remaining)+x.Bonus
+            var feasible=choices.Where(x=>x.Step.Cost<=remaining &&
+                    (x.Step.Offer.DeadlineUtc==0 || now+x.Step.Cost*60L<=x.Step.Offer.DeadlineUtc)).ToArray();
+            if(feasible.Length==0)break;
+            var best=feasible.MaxBy(x=>Score(x.Step.Offer,now,territory,job,remaining)+x.Bonus
                     -plan.Count(p=>p.Plugin==x.Step.Plugin)*35).Step;
             if(best==null)break;
             plan.Add(best);
