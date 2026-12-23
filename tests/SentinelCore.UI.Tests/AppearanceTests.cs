@@ -12,8 +12,19 @@ internal static class AppearanceTests
         Verify(Appearance.Plugins.Contains("SentinelHub") && Appearance.Plugins.Contains("SentinelRewind"),"IPC directory");
         Verify(Appearance.Resolve(1)==1 && Appearance.Resolve(0)==0 && !Appearance.Managed,"Prior plugin preferences");
         var looks=ThemeSpec.BuiltIns;
-        Verify(looks.Count==14 && looks.Select(x=>x.Name).Distinct().Count()==14,"Default looks");
+        Verify(looks.Count==15 && looks.Select(x=>x.Name).Distinct().Count()==looks.Count,"Default looks");
         for (int n=0;n<5;n++) Verify((int)looks[n].Kind==n,"Numeric keys");
+        var liquid=ThemeSpec.LiquidCrystal;
+        Verify(liquid.Name==ThemeSpec.LiquidCrystalName && liquid.Kind==SentinelThemeKind.Crystal &&
+            liquid!=looks[3] && looks[13].Name=="High Contrast","Additive Prism preset");
+        Verify(Appearance.Capture(ThemeSpec.LiquidCrystalIndex)==liquid.Export() &&
+            Appearance.Capture(looks.Count)==looks[2].Export(),"Index lookup and fallback");
+        foreach (uint surface in new[]{liquid.Background,liquid.Card,liquid.Sidebar,liquid.Hover,liquid.Selected})
+            foreach (uint ink in new[]{liquid.Header,liquid.Text,liquid.Subtext})
+                Verify(ThemeSpec.Contrast(ink,surface)>=4.5,"Liquid Crystal text and controls");
+        Verify(ThemeSpec.Contrast(liquid.Accent,liquid.Card)>=4.5,"Liquid Crystal accent labels");
+        liquid.Name="Preview edit";
+        Verify(ThemeSpec.LiquidCrystal.Name==ThemeSpec.LiquidCrystalName,"Independent Prism draft");
         foreach (var look in looks)
         {
             Verify(ThemeSpec.TryImport(look.Export(),out var copy) && copy==look,"Round trip "+look.Name);

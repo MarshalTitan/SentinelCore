@@ -121,6 +121,30 @@ public class AppearanceHarness : DispatchProxy
                     Check((bool)hub.Call("FactoryReset")! && restart.Capture()==obsidian && hub.Presets==0,"Factory reset");
                 }
             }
+            // Use one isolated UI assembly per directory entry. Exercise both load orders,
+            // a local exception, global replacement and persistence with Hub unloaded.
+            var liquid=ThemeSpec.LiquidCrystal.Export();
+            var clients=new List<Instance>();
+            try
+            {
+                using var hub=new Instance("SentinelHub");
+                foreach (string id in Appearance.Plugins.Where(id=>id!="SentinelHub"))
+                    clients.Add(new Instance(id));
+                clients[0].Choose(ThemeSpec.LiquidCrystalIndex);
+                Check(clients[0].Capture()==liquid && hub.Capture()==obsidian,"Prism local picker");
+                hub.Apply(3,false);
+                Check(clients[0].Capture()==liquid && clients.Skip(1).All(x=>x.Capture()==crystal),"Keep local Prism override");
+                hub.Apply(ThemeSpec.LiquidCrystalIndex,true);
+                Check(hub.Capture()==liquid && clients.All(x=>x.Capture()==liquid),
+                    $"Prism applied across {clients.Count+1} isolated plugin sessions");
+            }
+            finally { foreach (var client in clients) client.Dispose(); }
+            using (var standalone=new Instance("SentinelPrism"))
+                Check(standalone.Capture()==liquid,"Prism appearance persists without Hub");
+            using (var hub=new Instance("SentinelHub"))
+            using (var late=new Instance("SentinelHUD"))
+                Check(hub.Capture()==liquid && late.Capture()==liquid,"Prism survives Hub restart and late join");
+            Check(bus.Count==0,"Prism IPC cleanup");
             Console.WriteLine(total+" successful checks");
         }
         finally

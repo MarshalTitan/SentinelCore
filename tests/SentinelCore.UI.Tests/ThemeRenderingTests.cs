@@ -85,7 +85,7 @@ internal static class ThemeRenderingTests
                     Check(Frame(theme,false)>0,"Empty theme");
                     Check(Frame(theme,true)>0,"Empty minimized title");
                 }
-                foreach(int index in new[]{3,4})
+                foreach(int index in new[]{3,4,ThemeSpec.LiquidCrystalIndex})
                 {
                     var current=ThemeSpec.BuiltIns[index] with {ReducedMotion=true,SidebarScale=1.3f,Spacing=.8f};
                     int solid=Frame(current with {Quality=ThemeQuality.Performance},false);

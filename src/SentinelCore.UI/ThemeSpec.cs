@@ -106,6 +106,11 @@ public sealed record ThemeSpec
         return Math.Max(x,y)/Math.Min(x,y);
     }
 
+    // Use the v1 Crystal renderer so older clients can also receive the full palette from Hub.
+    public const string LiquidCrystalName = "Prism / Liquid Crystal";
+    public const int LiquidCrystalIndex = 14;
+    public static ThemeSpec LiquidCrystal => BuiltIns[LiquidCrystalIndex] with { };
+
     public static IReadOnlyList<ThemeSpec> BuiltIns { get; } = Create();
     private static IReadOnlyList<ThemeSpec> Create()
     {
@@ -125,6 +130,16 @@ public sealed record ThemeSpec
             Sidebar=0x131721,Card=0x23232a,Text=0xfff2d9,Subtext=0xd8c8ae,Header=0xffe6a8,
             Accent=0xf3ce87,Secondary=0xe9b47a,Border=0x967149,Hover=0x493929,Selected=0x453322,
             Progress=0xe7b86a,Toggle=0xf5d393,Radius=6,Glow=.29f,Shadow=.65f,BorderWidth=1.25f };
+        // Keep the blue-violet glass of Prism's native panels. Lift the accent for small
+        // labels and use a deeper active blue behind white text, including on bright maps.
+        var liquid=crystal with
+        {
+            Name=LiquidCrystalName, Background=0x283567, Sidebar=0x1a2550, Card=0x354581,
+            Text=0xf8fbff, Subtext=0xdce7ff, Header=0xffffff, Accent=0x83ddff, Secondary=0xb6caff,
+            Border=0x91aeea, Hover=0x395b98, Selected=0x185e9e, Progress=0x55caff, Toggle=0x71ddff,
+            Success=0x95ffda, Warning=0xffdc8e, Error=0xffb7bc, WindowOpacity=.94f, CardOpacity=.87f,
+            Glass=.84f, Blur=.63f, Dimming=.16f, Glow=.68f, Shadow=.47f, Radius=13, BorderWidth=1.1f
+        };
         ThemeSpec Shade(ThemeSpec src,string name,uint bg,uint panel,uint edge,uint accent,uint second,uint active) =>
             src with {Name=name,Background=bg,Sidebar=bg,Card=panel,Border=edge,Accent=accent,Progress=accent,
                 Toggle=accent,Secondary=second,Selected=active,Hover=Appearance.Mix(active,accent,.13f)};
@@ -141,6 +156,7 @@ public sealed record ThemeSpec
             Shade(obsidian,"Eclipse",0,0x0f0f12,0x71717b,0xe5e6ed,0xbbbcc6,0x383942),
             Shade(obsidian,"High Contrast",0,0,0xffffff,0xffff00,0x71ffff,0x23344f) with
                 {Text=0xffffff,Subtext=0xffffff,Success=0x79ff93,Error=0xff9494,Warning=0xffee77,
-                 Quality=ThemeQuality.Performance,ReducedMotion=true,BorderWidth=2,TextScale=1.08f}]);
+                 Quality=ThemeQuality.Performance,ReducedMotion=true,BorderWidth=2,TextScale=1.08f},
+            liquid]);
     }
 }

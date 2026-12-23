@@ -44,7 +44,7 @@ public static partial class Appearance
         return session;
     }
 
-    public static string Capture(int local=2) => (Effective??ThemeSpec.BuiltIns[local is >=0 and <=4 ? local : 2]).Export();
+    public static string Capture(int local=2) => (Effective??ThemeSpec.BuiltIns[IsBuiltIn(local) ? local : 2]).Export();
     public static bool RestoreProfile(string json)
     {
         if (!ThemeSpec.TryImport(json,out var spec) || active==null) return false;
@@ -56,6 +56,8 @@ public static partial class Appearance
         return true;
     }
 
+    private static bool IsBuiltIn(int index) => (uint)index < (uint)ThemeSpec.BuiltIns.Count;
+
     public static void ChooseLocal(int local)
     {
         if (local==-1 && active is {IsHub:false} client)
@@ -63,7 +65,7 @@ public static partial class Appearance
             if (!client.AssignRemote("@local")) client.Receive("@local");
             return;
         }
-        if (local is >=0 and <=4) ChooseLocal(ThemeSpec.BuiltIns[local]);
+        if (IsBuiltIn(local)) ChooseLocal(ThemeSpec.BuiltIns[local]);
     }
     public static bool ChooseLocal(ThemeSpec theme)
     {

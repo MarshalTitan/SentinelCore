@@ -2,6 +2,12 @@
 
 Open **Appearance → Theme Manager** in Hub or use `/shub themes`. Preview a look and adjust its settings before applying it. Global changes keep individual overrides. Apply to All replaces overrides. A plugin that has never received a preference continues to use its saved theme. A fresh installation uses Obsidian. Classic, Modern 2 and Obsidian keep values 0, 1 and 2. Crystal and Imperial use 3 and 4. A custom look is a named snapshot of its base family. Preset edits do not modify active snapshots until applied.
 
+## Matching Sentinel Prism
+
+Choose **Prism / Liquid Crystal** in the Hub Theme Manager or in an individual plugin’s **Window theme** list. **Apply to All** also replaces per-plugin overrides. Use the regular global option to keep those exceptions. Save the look in Profiles to return to it later. Selecting the preset changes plugin windows only. Prism controls native game windows separately and is optional.
+
+The preset uses the Crystal family and the existing version 1 appearance format. Its colors match Prism’s default blue-violet finish with brighter text accents for compact controls. The existing Modern 4 / Crystal remains available. Performance mode removes material effects.
+
 ## Integration
 
 - SentinelHost attaches and detaches automatically. Other hosts retain the disposable returned by `Appearance.Attach(pi, internalName)` through shutdown. Hub supplies the third argument `true`. Register the plugin in the Hub directory.

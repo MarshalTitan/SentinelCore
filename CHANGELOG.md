@@ -1,3 +1,7 @@
+# 0.9.2.0
+
+Adds the optional **Prism / Liquid Crystal** preset to Hub, local pickers and Profiles. Existing theme indices, defaults and saved selections stay unchanged. The shared Crystal renderer provides rounded blue-violet glass, bright text and cyan controls without requiring a native UI plugin.
+
 # 0.7.0.1
 
 Registers all 21 Sentinel entries in the shared Hub directory and exposes versioned settings, summary and capability contracts through SentinelHost.
