@@ -4,6 +4,10 @@
 
 Adoption is optional and per plugin. A Core upgrade in one plugin cannot change another plugin because each consumer pins and packages its own chosen Core build. There is no installed Sentinel Core plugin and no process-wide service to coordinate.
 
+## Navigation adoption
+
+For a new movement workflow, pin the matching Core and Core.UI packages and read the [navigation contract](docs/NAVIGATION.md). Construct one controller with the actual plugin internal ID. Reserve before handing off to an external mover. Keep explicit map, fare, actor and arrival checks in the workflow. Use preview-only construction for read-only map panels. No separate navigation dependency is needed for non-moving plugins.
+
 ## Recommended first Modern 2 adoption: SentinelHUD
 
 SentinelHUD supplied the live-tested Sentinel Modern reference implementation and is the intended first consumer of the promoted shared UI. Updating SentinelHUD to consume Core remains a separate plugin task; this release does not alter SentinelHUD or any other plugin.

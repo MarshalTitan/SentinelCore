@@ -8,6 +8,10 @@ Sentinel Core is the opt-in development foundation for future MarshalTitan Senti
 consumer of the opt-in Sentinel Modern 2 application shell. Existing plugins remain independent
 until they are deliberately migrated in separate, tested work.
 
+## Navigation for new plugins
+
+Use the [native navigation integration](docs/NAVIGATION.md) in Core 0.10.0.0 for movement. Enable MappingTheRealm 2.0+ from [Puni.sh](https://love.puni.sh/ment.json) when a workflow needs it. Shared planning, profiles and diagnostics remain usable independently. See the [Sentinel dependency and migration guide](https://github.com/MarshalTitan/Sentinel/blob/main/docs/MAPPING_THE_REALM.md) for external provider requirements.
+
 ## Packages
 
 | Package | Target | Purpose |

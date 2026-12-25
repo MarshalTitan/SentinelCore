@@ -1,3 +1,7 @@
+# 0.10.0.0
+
+Adds [native MappingTheRealm 2.0 navigation](docs/NAVIGATION.md), coordinated movement leases in each game process, caller-specific route control and read-only previews. Hub can share preferences, inspect owners and request recovery. Rewind can collect bounded technical events. Existing activity leases, coordinator APIs, assembly bindings and settings remain compatible.
+
 # 0.9.2.0
 
 Adds the optional **Prism / Liquid Crystal** preset to Hub, local pickers and Profiles. Existing theme indices, defaults and saved selections stay unchanged. The shared Crystal renderer provides rounded blue-violet glass, bright text and cyan controls without requiring a native UI plugin.
