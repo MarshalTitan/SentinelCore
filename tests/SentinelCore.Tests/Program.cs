@@ -5,6 +5,14 @@ using SentinelCore.Ipc;
 using SentinelCore.Jobs;
 using SentinelCore.Lifecycle;
 
+if (args is ["--movement-child"])
+{
+    using var child = new SentinelCore.Navigation.MtrLease("SentinelWorkshop",20);
+    if (!child.Acquire()) throw new Exception("Another client holds our slot");
+    Environment.ExitCode = 0;
+    return 0;
+}
+
 var tests = new (string Name, Action Run)[]
 {
     ("native appearance identity, replay-safe options and bounded replies", () =>
@@ -81,6 +89,7 @@ var tests = new (string Name, Action Run)[]
             new SentinelSignal(SignalSource.Workshop, SignalKind.Interrupted, -1).Valid) throw new Exception("Bad event filter.");
     }),
     ("versioned IPC conventions", TestIpcConventions),
+    ("movement across plugin load contexts and two simultaneous client processes", NavigationIsolation.Check),
     ("exclusive per-game lease across independent plugin contexts and production limits", LeaseTests.Run),
 };
 

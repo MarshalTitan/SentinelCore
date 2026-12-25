@@ -6,7 +6,8 @@ using System.Reflection;
 public class MtrHarness : DispatchProxy
 {
     private static readonly Dictionary<string,Delegate> Bus = [];
-    private static bool installed, enabled;
+    private static bool installed, enabled, both;
+    private static int legacyCalls;
     private static Version version = new(2,0,0,0);
     private string channel = "";
     protected override object? Invoke(MethodInfo? method,object?[]? args)
@@ -14,17 +15,19 @@ public class MtrHarness : DispatchProxy
         switch (method!.Name)
         {
             case "get_InstalledPlugins":
-                IExposedPlugin[] list = installed ? [Create<IExposedPlugin,MtrHarness>()] : [];
+                IExposedPlugin[] list = !installed ? [] : !both ? [Create<IExposedPlugin,MtrHarness>()] :
+                    [Create<IExposedPlugin,MtrHarness>(),Create<IExposedPlugin,MtrHarness>()];
+                if (both) ((MtrHarness)list[0]).channel = "vnavmesh";
                 return list;
             case "get_IsLoaded": return enabled;
-            case "get_InternalName": return "MappingTheRealm";
+            case "get_InternalName": return channel == "" ? "MappingTheRealm" : channel;
             case "get_Version": return version;
             case "GetIpcProvider":
             case "GetIpcSubscriber":
                 var client = (MtrHarness)Create(method.ReturnType,typeof(MtrHarness));
                 client.channel = (string)args![0]!;
                 if (client.channel.StartsWith("vnav",StringComparison.OrdinalIgnoreCase))
-                    throw new Exception("Legacy dependency");
+                    { legacyCalls++; throw new Exception("Legacy dependency"); }
                 return client;
             case "RegisterFunc": Bus.Add(channel,(Delegate)args![0]!); return null;
             case "UnregisterFunc": Bus.Remove(channel); return null;
@@ -90,5 +93,50 @@ public class MtrHarness : DispatchProxy
         first.Dispose();
         Expect(!low.Acquire() && high.Acquire(),"priority");
         low.Dispose();
+        high.Dispose();
+        mesh=zone;
+        enabled=both=true;
+        d.Refresh();
+        Expect(d.IsReady && d.CanFly && legacyCalls==0,"reload with both providers");
+        var pending = new TaskCompletionSource<Vector3[]>();
+        Gate("CalculatePath",(Vector3 from,Vector3 to,bool fly,CancellationToken token)=>pending.Task);
+        c.Refresh();
+        var stale = c.Calculate(Vector3.Zero,target,true);
+        zone++; mesh=zone;
+        c.Refresh();
+        pending.TrySetResult([target]);
+        try { stale.GetAwaiter().GetResult(); throw new Exception("Stale path accepted"); }
+        catch (OperationCanceledException) { }
+        Gate("CalculatePath",(Vector3 from,Vector3 to,bool fly,CancellationToken token)=>Task.FromResult(Array.Empty<Vector3>()));
+        try { c.Calculate(Vector3.Zero,target,false).GetAwaiter().GetResult(); throw new Exception("Empty route accepted"); }
+        catch (InvalidOperationException) { }
+        Gate("CalculatePath",(Vector3 from,Vector3 to,bool fly,CancellationToken token)=>Task.FromResult(new[]{to}));
+        var points = c.CalculateAvoid(Vector3.Zero,target,true,new(5,0,0),2).GetAwaiter().GetResult();
+        Expect(points.Count==2 && points[^1]==target,"safe detour");
+        Gate("GetNearestPointOnMesh",(Vector3 v,float x,float y)=>(Vector3?)v);
+        Gate("GetFloor",(Vector3 v,bool un,float radius)=>(Vector3?)new Vector3(10,-60,0));
+        Expect(c.NearestReachable(target)==null,"rejected alternate cave floor");
+        Gate("SimulateRoute",(uint t,Vector3 p,CancellationToken token)=>Task.FromResult("preview"));
+        Expect(c.Simulate(zone,target).GetAwaiter().GetResult()=="preview" && !c.Npc(4) &&
+            !c.Travel(zone,target) && !c.Interactable(zone,43) && !c.FollowObject(1,1,3) && stops==2,"query-only travel");
+        Bus.Remove("MappingTheRealm.StopAsync");
+        d.Refresh();
+        Expect(!d.Compatible && !d.IsReady,"missing stop");
+        Gate("StopAsync",()=>{stops++; mine=false; return Task.CompletedTask;});
+        using var e = new MtrNavigation(pi,"SentinelLeves",()=>zone,()=>Vector3.Zero);
+        e.Refresh();
+        Expect(e.MoveClose(target,true,1),"online");
+        enabled=false; e.Refresh();
+        Expect(e.Paused && !e.Owns && stops==3 && !e.Compatible,"mid-route disconnect");
+        enabled=true; e.Refresh();
+        Expect(e.IsReady && e.Paused && !e.MoveClose(target,true,1),"no replay after reload");
+        e.Reset();
+        var delivery = new TaskCompletionSource();
+        Gate("MoveAlongPath",(Vector3[] path,bool fly)=>delivery.Task);
+        Expect(e.Follow([target],false) && e.Waypoints.Count==1,"reviewed path");
+        delivery.TrySetException(new Exception("failed route"));
+        e.Refresh();
+        Expect(!e.IsRecovering && !e.Owns && e.Error.Length!=0,"reviewed path never auto-replans");
+        Expect(legacyCalls==0,"no bridge calls");
     }
 }
