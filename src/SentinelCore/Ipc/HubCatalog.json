@@ -8,7 +8,7 @@
     "ShortTitle": "S Rank",
     "Adapter": "Bridge",
     "Integrations": [
-      "vnavmesh",
+      "MappingTheRealm",
       "Lifestream",
       "HuntAlerts",
       "SonarPlugin",
@@ -73,7 +73,7 @@
     "ShortTitle": "Train",
     "Adapter": "Bridge",
     "Integrations": [
-      "vnavmesh",
+      "MappingTheRealm",
       "Lifestream",
       "HuntAlerts",
       "SonarPlugin",
@@ -89,7 +89,7 @@
     "ShortTitle": "Leves",
     "Adapter": "Bridge",
     "Integrations": [
-      "vnavmesh",
+      "MappingTheRealm",
       "BossMod"
     ]
   },
@@ -234,7 +234,7 @@
       "SentinelScheduler",
       "GatherBuddyReborn",
       "Lifestream",
-      "vnavmesh"
+      "MappingTheRealm"
     ]
   },
   {
@@ -279,6 +279,7 @@
     "Adapter": "Summary",
     "Integrations": [
       "SentinelDuo",
+      "MappingTheRealm",
       "SentinelExchange"
     ]
   },
@@ -293,8 +294,9 @@
     "Integrations": [
       "SentinelHub",
       "SentinelProfiles",
-      "vnavmesh",
+      "MappingTheRealm",
       "Lifestream",
+      "AutoDuty",
       "Questionable"
     ]
   },

@@ -88,6 +88,15 @@ jobs:
       - name: Upload library packages
         uses: actions/upload-artifact@v4
         with:
-          name: SentinelCore-0.4.1.0
+          name: SentinelCore-libraries
           path: artifacts/packages/*.nupkg
           if-no-files-found: error
+
+      - name: Inspect upstream navigation release and distribution (informational)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $plugins = Invoke-RestMethod 'https://love.puni.sh/ment.json' -TimeoutSec 20
+          $plugins | Where-Object InternalName -eq 'MappingTheRealm' | Select-Object InternalName, AssemblyVersion, DalamudApiLevel, DownloadLinkInstall | ConvertTo-Json
+          $directory = Invoke-WebRequest 'https://puni.sh/directory/puni.sh/mappingtherealm' -TimeoutSec 20
+          Write-Host "Directory HTTP $($directory.StatusCode) MappingTheRealm=$($directory.Content.Contains('MappingTheRealm'))"

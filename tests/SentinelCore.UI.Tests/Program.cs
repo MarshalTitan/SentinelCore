@@ -3,6 +3,7 @@ using SentinelCore.UI;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Native navigation IPC, preview isolation, mesh, local ownership and cancellation", MtrHarness.Run),
     ("Appearance sync across isolated plugin assemblies", () =>
         AppearanceHarness.Run(Path.GetTempPath(), File.ReadAllBytes(typeof(Appearance).Assembly.Location))),
     ("Appearance boundaries, motion, contrast and profile payloads", AppearanceTests.Run),

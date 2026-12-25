@@ -1,0 +1,346 @@
+using System.Numerics;
+
+namespace SentinelCore.Navigation;
+
+public sealed partial class MtrNavigation
+{
+    private sealed record Request(string Mode, string Label, Vector3? Target, float Radius, bool Fly,
+        Vector3[] Points, Func<Task> Dispatch, uint Zone, bool Local = true, bool Replay = false);
+    private Request? route, saved;
+    private Task? active, stopping;
+    private readonly List<Vector3> remaining = [];
+    private long started, lastProgress, retryAt, lastStop, nextStart;
+    private int retries;
+    private float? distance, eta;
+    private float best;
+    private Vector3 origin;
+    private DateTimeOffset? lastSuccess;
+
+    public bool Reserve(string workflow)
+    {
+        if (disposed || previewOnly || Paused || stopping != null) return false;
+        if (!lease.Held && (busy || !lease.Acquire())) { Report("OwnershipConflict"); return false; }
+        this.workflow = Label(workflow);
+        if (!reserved)
+        {
+            reserved = true;
+            Report("Reserved");
+        }
+        return true;
+    }
+
+    public void Release()
+    {
+        reserved = false;
+        if (!Owns && retryAt == 0)
+        {
+            if (lease.Held) Report("Released");
+            lease.Release();
+            workflow = initial;
+        }
+    }
+
+    private void Idle()
+    {
+        if (!reserved && !Owns && retryAt == 0) lease.Release();
+    }
+
+    public bool MoveClose(Vector3 target,bool fly,float radius)
+    {
+        if (!Valid(target) || !Extent(radius)) return false;
+        var tolerance = Math.Max(0.1f,radius);
+        return Start(new(fly ? "Flight" : "Ground", Format(target), target, tolerance, fly, [target],
+            () => pi.GetIpcSubscriber<Vector3,bool,Task>(Prefix+"MoveTo").InvokeFunc(target,fly), territory(), Replay:true));
+    }
+
+    public bool Follow(IReadOnlyList<Vector3> path,bool fly)
+    {
+        if (path.Count is 0 or > 32768 || !path.All(Valid)) return false;
+        var points = path.ToArray();
+        return Start(new(fly ? "Flight" : "Ground",Format(points[^1]),points[^1],0.5f,fly,points,
+            () => pi.GetIpcSubscriber<Vector3[],bool,Task>(Prefix+"MoveAlongPath").InvokeFunc(points,fly),territory()));
+    }
+
+    private bool Start(Request request, bool retry = false)
+    {
+        if (disposed || previewOnly || Paused || stopping != null) return false;
+        Tick();
+        if (Paused || !IsReady || (request.Fly && !CanFly) || request.Zone != zone || stopping != null) return false;
+        if (route != null) return route.Mode == request.Mode && route.Target == request.Target &&
+            route.Radius == request.Radius && request.Local && route.Points.SequenceEqual(request.Points);
+        if (!retry && retryAt != 0) return false;
+        long now = Environment.TickCount64;
+        if (now < nextStart || position() is not { } current || !Valid(current)) return false;
+        if (!lease.Acquire()) { Report("OwnershipConflict"); return false; }
+        try
+        {
+            if (Read<bool>("IsPathing") || Read<bool>("IsMoving") || !Read<bool>("IsReady"))
+            {
+                nextStart = now+500;
+                Idle();
+                Report("OwnershipConflict");
+                return false;
+            }
+            if (saved != null && saved.Target != request.Target) Report("DestinationChanged");
+            if (!retry) retries = 0;
+            if (request.Local && request.Target is { } dest && Vector3.Distance(current,dest) <= request.Radius)
+            {
+                lastSuccess = DateTimeOffset.UtcNow;
+                Error = "";
+                saved = null;
+                Idle();
+                return true;
+            }
+            nextStart = now+250;
+            Error = "";
+            saved = null;
+            route = request;
+            remaining.Clear();
+            remaining.AddRange(request.Points);
+            origin = current;
+            started = lastProgress = now;
+            nextCheck = 0;
+            best = float.MaxValue;
+            Report("Requested");
+            active = request.Dispatch();
+            Observe(active);
+            return true;
+        }
+        catch
+        {
+            Error = "Provider rejected route";
+            route = null;
+            remaining.Clear();
+            active = null;
+            nextStart = now+1000;
+            Idle();
+            Report("ProviderError");
+            return false;
+        }
+    }
+    private static void Observe(Task task) =>
+        _ = task.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
+    private void MonitorRoute(long now)
+    {
+        if (stopping != null)
+        {
+            if (!stopping.IsCompleted) return;
+            if (!stopping.IsCompletedSuccessfully && Compatible)
+            {
+                if (now-lastStop < 2000) return;
+                try
+                {
+                    if (Read<bool>("IsPathingForCaller"))
+                    {
+                        Error = "Stop unconfirmed. Check MappingTheRealm.";
+                        Paused = true;
+                        retryAt = 0;
+                        lastStop = now;
+                        Report("ProviderError");
+                        return;
+                    }
+                }
+                catch { return; }
+            }
+            stopping = null;
+            Idle();
+        }
+        if (retryAt != 0 && saved != null && now >= retryAt && !Paused)
+        {
+            if (now-retryAt > 30000) { Fail("Retry unavailable"); return; }
+            if (!ready || busy) return;
+            var next = saved;
+            retryAt = 0;
+            if (!Start(next,true)) Fail("Retry rejected");
+            return;
+        }
+        if (route == null || active == null) return;
+        if (!Compatible) { Report("ProviderError"); Fail("MappingTheRealm disconnected"); return; }
+        if (route.Local && route.Zone != zone) { Stop(); Report("ZoneChanged"); return; }
+        if (!route.Local)
+        {
+            if (active.IsCompletedSuccessfully) Finish(true);
+            else if (active.IsCompleted || now-started > 600000) Fail(Reason());
+            return;
+        }
+        if (!ready || position() is not { } p || !Valid(p))
+        {
+            if (now-lastProgress > 90000) Fail("Navigation data unavailable");
+            return;
+        }
+        while (remaining.Count > 1 && Vector3.Distance(p,remaining[0]) < 2f) remaining.RemoveAt(0);
+        var d = Vector3.Distance(p,route.Target!.Value);
+        distance = d;
+        var speed = Vector3.Distance(origin,p)*1000/Math.Max(1,now-started);
+        eta = speed > 0.2f && now-started > 1000 ? d/speed : null;
+        if (d <= route.Radius) { Finish(true); return; }
+        if (active.IsCompleted)
+        {
+            if (active.IsCanceled) { Report("UnexpectedCancellation"); Fail("Route interrupted"); return; }
+            if (!route.Replay)
+            {
+                // The requesting specialist verifies its own landing/interaction tolerance.
+                if (active.IsFaulted) { Error = Reason(); Report("CalculationFailed"); }
+                Finish(false);
+                return;
+            }
+            Recover(active.IsFaulted ? Reason() : "Stopped outside arrival radius");
+            return;
+        }
+        if (best - d >= 0.75f) { best = d; lastProgress = now; }
+        if (now-lastProgress > (finding ? 60000 : 20000) || now-started > 300000)
+        {
+            var looping = Vector3.Distance(origin,p) > 3 && !finding;
+            Report(looping ? "LoopDetected" : "Stalled");
+            Recover(looping ? "No progress towards destination" : "Route stalled");
+        }
+    }
+
+    private string Reason()
+    {
+        try
+        {
+            var code = Label(Read<(string Code,string Message,string Report)>("GetLastRouteFailure").Code);
+            if (code.Length > 0) return code;
+        }
+        catch { }
+        return "Route failed";
+    }
+    private void Recover(string reason)
+    {
+        if (route?.Replay != true || !preferences.AutomaticRecovery || retries >= Math.Clamp(preferences.MaxRetries,0,5))
+        {
+            Fail(reason);
+            return;
+        }
+        saved = route;
+        Error = reason;
+        retryAt = Environment.TickCount64 + 1500 * ++retries;
+        Report("Recovery");
+        Finish(false);
+    }
+    private void Fail(string reason)
+    {
+        saved = route ?? saved;
+        retryAt = 0;
+        Error = reason;
+        Paused = true;
+        Report("Failed");
+        Finish(false);
+        Notify("pause");
+    }
+    private bool Finish(bool success)
+    {
+        bool accepted = true;
+        if (route != null && active is { IsCompleted:false })
+        {
+            try
+            {
+                // Provider StopAsync is owner-scoped, including a request still entering its queue.
+                if (Read<bool>("IsPathingForCaller") || !Read<bool>("IsPathing"))
+                {
+                    stopping = pi.GetIpcSubscriber<Task>(Prefix+"StopAsync").InvokeFunc();
+                    Observe(stopping);
+                    lastStop = Environment.TickCount64;
+                }
+            }
+            catch
+            {
+                accepted = false;
+                Error = "Provider stop unavailable";
+                Paused = true;
+                stopping = Task.FromException(new InvalidOperationException(Error));
+                Observe(stopping);
+                Report("ProviderError");
+            }
+        }
+        if (success && accepted)
+        {
+            lastSuccess = DateTimeOffset.UtcNow;
+            Error = "";
+            Report("Arrived");
+        }
+        route = null;
+        active = null;
+        distance = eta = null;
+        remaining.Clear();
+        if (stopping?.IsCompletedSuccessfully == true) stopping = null;
+        nextCheck = 0;
+        Idle();
+        return accepted;
+    }
+
+    public bool Stop()
+    {
+        if (disposed || previewOnly) return false;
+        if (route != null) Report("Cancelled");
+        saved = null;
+        retryAt = 0;
+        return Finish(false);
+    }
+    public bool Pause() => Control("pause");
+    public bool Resume() => Control("resume");
+    public void Reset()
+    {
+        retryAt = retries = 0;
+        Error = "";
+        Paused = false;
+        saved = null;
+        Idle();
+    }
+    private void Notify(string command)
+    {
+        try { OnControl?.Invoke(command); } catch { Error = "Workflow did not accept command"; }
+    }
+    public bool Control(string command)
+    {
+        if (disposed || previewOnly || inControl) return false;
+        inControl = true;
+        try
+        {
+            switch (command)
+            {
+                case "stop": case "cancel":
+                    Paused = true;
+                    Stop();
+                    Notify(command);
+                    Release();
+                    break;
+                case "pause":
+                    Paused = true;
+                    retryAt = 0;
+                    saved = route ?? saved;
+                    Finish(false);
+                    Report("Paused");
+                    Notify(command);
+                    break;
+                case "retry": case "resume": case "recalculate":
+                    var next = route ?? saved;
+                    if (command == "recalculate" && next?.Replay != true) return false;
+                    if (route != null && command != "recalculate") return false;
+                    if (next != null && next.Zone != territory()) return false;
+                    if (next == null && OnControl == null && !Paused) return false;
+                    Reset();
+                    if (next?.Replay == true)
+                    {
+                        saved = next;
+                        retryAt = Environment.TickCount64 + 500;
+                        Finish(false);
+                    }
+                    Report("Resumed");
+                    Notify(command);
+                    break;
+                case "clear":
+                    if (Owns) return false;
+                    Reset();
+                    Notify(command);
+                    break;
+                default: return false;
+            }
+            return true;
+        }
+        finally { inControl = false; }
+    }
+}
