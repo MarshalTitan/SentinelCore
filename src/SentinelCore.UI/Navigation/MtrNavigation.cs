@@ -52,7 +52,12 @@ public sealed partial class MtrNavigation : IDisposable
                 control.RegisterFunc(Control);
                 detach += control.UnregisterFunc;
             }
-            catch { Dispose(); throw; }
+            catch
+            {
+                // Hub is optional. A failed control registration must not disable standalone play.
+                try { detach?.Invoke(); } catch { }
+                detach = null;
+            }
         }
     }
 
@@ -65,14 +70,15 @@ public sealed partial class MtrNavigation : IDisposable
     public bool CanFly { get; private set; }
     public float Progress { get; private set; }
     public bool Busy => busy || Owns || lease.Other;
-    public bool Owns => route != null || stopping != null;
+    public bool IsRecovering => retryAt != 0 && saved != null;
+    public bool Owns => route != null || stopping != null || IsRecovering;
     public bool IsMoving => route != null && moving;
     public bool IsPathfinding => route != null && finding;
     public bool Paused { get; private set; }
     public bool Blocked => disposed || Paused || lease.Other || stopping != null;
     public bool MovementAllowed => !previewOnly && !Blocked && IsReady && (!busy || Owns);
     public float Tolerance => route?.Radius ?? 0.5f;
-    public IReadOnlyList<Vector3> Waypoints => remaining;
+    public IReadOnlyList<Vector3> Waypoints => IsRecovering ? saved!.Points : remaining;
     public string Error { get; private set; } = "";
     public string Status => !Installed ? "Not installed" : !Enabled ? "Installed but disabled" :
         !supported ? "Incompatible version" : ApiVersion > 0 && ApiVersion != 1 ? "Incompatible IPC" :

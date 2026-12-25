@@ -11,6 +11,8 @@ public sealed partial class MtrNavigation
     private readonly List<Vector3> remaining = [];
     private long started, lastProgress, retryAt, lastStop, nextStart;
     private int retries;
+    private string previousDestination = "";
+    public bool AllowReplay { get; set; } = true;
     private float? distance, eta;
     private float best;
     private Vector3 origin;
@@ -50,7 +52,7 @@ public sealed partial class MtrNavigation
         if (!Valid(target) || !Extent(radius)) return false;
         var tolerance = Math.Max(0.1f,radius);
         return Start(new(fly ? "Flight" : "Ground", Format(target), target, tolerance, fly, [target],
-            () => pi.GetIpcSubscriber<Vector3,bool,Task>(Prefix+"MoveTo").InvokeFunc(target,fly), territory(), Replay:true));
+            () => pi.GetIpcSubscriber<Vector3,bool,Task>(Prefix+"MoveTo").InvokeFunc(target,fly), territory(), Replay:AllowReplay));
     }
 
     public bool Follow(IReadOnlyList<Vector3> path,bool fly)
@@ -81,7 +83,6 @@ public sealed partial class MtrNavigation
                 Report("OwnershipConflict");
                 return false;
             }
-            if (saved != null && saved.Target != request.Target) Report("DestinationChanged");
             if (!retry) retries = 0;
             if (request.Local && request.Target is { } dest && Vector3.Distance(current,dest) <= request.Radius)
             {
@@ -101,6 +102,8 @@ public sealed partial class MtrNavigation
             started = lastProgress = now;
             nextCheck = 0;
             best = float.MaxValue;
+            if (previousDestination.Length > 0 && previousDestination != request.Label) Report("DestinationChanged");
+            previousDestination = request.Label;
             Report("Requested");
             active = request.Dispatch();
             Observe(active);
@@ -126,7 +129,25 @@ public sealed partial class MtrNavigation
     {
         if (stopping != null)
         {
-            if (!stopping.IsCompleted) return;
+            if (!stopping.IsCompleted)
+            {
+                if (now-lastStop < 10000) return;
+                lastStop = now;
+                try
+                {
+                    if (!Compatible || !Read<bool>("IsPathingForCaller"))
+                        stopping = Task.CompletedTask;
+                    else
+                    {
+                        Paused = true;
+                        retryAt = 0;
+                        Error = "Stop pending. Check MappingTheRealm.";
+                        Report("ProviderError");
+                        return;
+                    }
+                }
+                catch { return; }
+            }
             if (!stopping.IsCompletedSuccessfully && Compatible)
             {
                 if (now-lastStop < 2000) return;
@@ -306,6 +327,7 @@ public sealed partial class MtrNavigation
                     Paused = true;
                     Stop();
                     Notify(command);
+                    if (reserved && OnControl == null) return false;
                     Release();
                     break;
                 case "pause":
@@ -333,7 +355,7 @@ public sealed partial class MtrNavigation
                     Notify(command);
                     break;
                 case "clear":
-                    if (Owns) return false;
+                    if (Owns || reserved) return false;
                     Reset();
                     Notify(command);
                     break;
