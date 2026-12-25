@@ -131,12 +131,15 @@ public class MtrHarness : DispatchProxy
         enabled=true; e.Refresh();
         Expect(e.IsReady && e.Paused && !e.MoveClose(target,true,1),"no replay after reload");
         e.Reset();
+        // Use a new owner. A just-disconnected owner has a duplicate-submit cooldown.
+        using var otherOwner = new MtrNavigation(pi,"SRankSentinel",()=>zone,()=>Vector3.Zero);
+        otherOwner.Refresh();
         var delivery = new TaskCompletionSource();
         Gate("MoveAlongPath",(Vector3[] path,bool fly)=>delivery.Task);
-        Expect(e.Follow([target],false) && e.Waypoints.Count==1,"reviewed path");
+        Expect(otherOwner.Follow([target],false) && otherOwner.Waypoints.Count==1,"reviewed path");
         delivery.TrySetException(new Exception("failed route"));
-        e.Refresh();
-        Expect(!e.IsRecovering && !e.Owns && e.Error.Length!=0,"reviewed path never auto-replans");
+        otherOwner.Refresh();
+        Expect(!otherOwner.IsRecovering && !otherOwner.Owns && otherOwner.Error.Length!=0,"reviewed path never auto-replans");
         Expect(legacyCalls==0,"no bridge calls");
     }
 }
