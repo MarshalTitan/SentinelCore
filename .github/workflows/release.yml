@@ -103,7 +103,7 @@ jobs:
             Write-Host 'Exact-source release already exists; assets left immutable.'
           }
           else {
-            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Native MappingTheRealm 2.0 navigation, client-local workflow arbitration, route and mesh diagnostics, Hub controls and read-only preview support. The existing coordinator and saved settings remain compatible.'
+            gh release create $tag artifacts/packages/* --repo '${{ github.repository }}' --target '${{ github.sha }}' --title "Sentinel Core $tag" --notes 'Shared MappingTheRealm dependency card. Copy Puni.sh repository appears only on confirmed absence. Installed copies offer settings and contextual guidance. Movement, IPC and saved preferences are unchanged.'
             if ($LASTEXITCODE -ne 0) { throw 'Release creation failed.' }
           }
 

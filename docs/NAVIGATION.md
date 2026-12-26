@@ -3,6 +3,10 @@
 Install MappingTheRealm 2.0 or later from [Puni.sh](https://love.puni.sh/ment.json).
 Core checks the loaded version, API 1, channel availability, player readiness and the current mesh territory separately. Review the [upstream contracts](https://github.com/PunishXIV/MappingTheRealm/tree/2.0.0.0/IPC) before accepting a new API. The old bridge is unnecessary for native calls. Keep external dependencies such as AutoDuty's separate vnavmesh installation where needed.
 
+## Dependency cards
+
+Use `MtrDependency.Draw` for a standard card, or `MtrDependency.Inspect` for a custom layout. Only `ShowRepository` permits the repository action. Call `CopyRepository` to recheck on click. Installation comes from Dalamud's full installed list. Neither a disabled plugin, missing IPC nor an unavailable inventory counts as absence. `OpenSettings` resolves the current provider when clicked and uses the configuration window, main window or filtered Dalamud installer as available. Keep source links in documentation.
+
 ## Consumer contract
 
 Use one SentinelCore.Navigation.MtrNavigation per plugin from the UI package. Supply the internal ID, territory and player position on the framework thread. Call Tick before dispatching work and Dispose during unload. The platform-independent NavigationCoordinator still handles mount, takeoff, path and landing phases through INavigationAdapter. Each specialist retains arrival, cost, combat, objective, target and safety decisions.

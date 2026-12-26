@@ -20,6 +20,7 @@ public class MtrHarness : DispatchProxy
                 if (both) ((MtrHarness)list[0]).channel = "vnavmesh";
                 return list;
             case "get_IsLoaded": return enabled;
+            case "get_IsOutdated": return false;
             case "get_InternalName": return channel == "" ? "MappingTheRealm" : channel;
             case "get_Version": return version;
             case "GetIpcProvider":
@@ -65,9 +66,14 @@ public class MtrHarness : DispatchProxy
         Gate("MoveTo",(Vector3 to,bool fly)=>{moves++; mine=true; return new TaskCompletionSource().Task;});
         Gate("MoveAlongPath",(Vector3[] points,bool fly)=>throwing());
         static Task throwing()=>throw new InvalidOperationException("unplanned movement");
-        api=2; a.Refresh(); Expect(!a.Compatible,"unknown API");
-        api=1; building=true; a.Refresh(); Expect(!a.IsReady && a.Progress==.3f,"building");
-        building=false; mesh=2; a.Refresh(); Expect(!a.IsReady,"stale mesh");
+        void VerifyInstalledAction()
+        {
+            var card = MtrDependency.Inspect(pi);
+            Expect(!card.ShowRepository && card.ActionLabel=="Open Settings" && card.Guidance=="", a.Status);
+        }
+        api=2; a.Refresh(); VerifyInstalledAction(); Expect(!a.Compatible,"unknown API");
+        api=1; building=true; a.Refresh(); VerifyInstalledAction(); Expect(!a.IsReady && a.Progress==.3f,"building");
+        building=false; mesh=2; a.Refresh(); VerifyInstalledAction(); Expect(!a.IsReady,"stale mesh");
         mesh=1; a.Refresh(); Expect(a.IsReady && !a.CanFly && !a.MoveClose(target,true,1),"ground only "+a.Status);
         flight=true; c.Refresh();
         Expect(c.CanFly && c.Calculate(Vector3.Zero,target,true).GetAwaiter().GetResult().Single()==target,"preview");
@@ -121,7 +127,7 @@ public class MtrHarness : DispatchProxy
             !c.Travel(zone,target) && !c.Interactable(zone,43) && !c.FollowObject(1,1,3) && stops==2,"query-only travel");
         Bus.Remove("MappingTheRealm.StopAsync");
         d.Refresh();
-        Expect(!d.Compatible && !d.IsReady,"missing stop");
+        Expect(!d.Compatible && !d.IsReady,"missing stop"); VerifyInstalledAction();
         Gate("StopAsync",()=>{stops++; mine=false; return Task.CompletedTask;});
         using var e = new MtrNavigation(pi,"SentinelLeves",()=>zone,()=>Vector3.Zero);
         e.Refresh();

@@ -1,3 +1,7 @@
+# 0.10.0.1
+
+The MappingTheRealm dependency card now offers the Puni.sh repository only after confirming the provider is missing. Installed copies show Open Settings, with enable or update guidance when needed. The shared UI has no source link action. This change leaves navigation and IPC behavior intact.
+
 # 0.10.0.0
 
 Adds [native MappingTheRealm 2.0 navigation](docs/NAVIGATION.md), coordinated movement leases in each game process, caller-specific route control and read-only previews. Hub can share preferences, inspect owners and request recovery. Rewind can collect bounded technical events. Existing activity leases, coordinator APIs, assembly bindings and settings remain compatible.

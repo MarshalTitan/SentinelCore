@@ -25,9 +25,14 @@ public static class SentinelStatusCard
     public static Vector4 PluginBackground(bool loaded, bool required, bool hovered = false, bool selected = false)
         => PluginBackground(PluginTone(loaded, required), hovered, selected);
 
+    // Dark status fills are unreadable with dark text on light themes such as Arctic.
+    private static bool LightCard => Appearance.Styled &&
+        Vector4.Dot(Obsidian.Direct(Appearance.Current.Card), new Vector4(.2126f,.7152f,.0722f,0)) > .5f;
+
     private static Vector4 PluginBackground(SentinelCardTone tone, bool hovered, bool selected)
     {
-        var fill = tone switch
+        var fill = LightCard ? Vector4.Lerp(Obsidian.Direct(Appearance.Current.Card), PluginTint(tone),
+            tone == SentinelCardTone.Neutral ? 0 : .06f) : tone switch
         {
             SentinelCardTone.Enabled => Obsidian.Color(0x12362c),
             SentinelCardTone.Error => Obsidian.Color(0x3b1e23),
@@ -168,7 +173,12 @@ public static class SentinelStatusCard
         }
     }
 
-    private static Vector4 PluginTint(SentinelCardTone tone) => tone switch
+    private static Vector4 PluginTint(SentinelCardTone tone) => LightCard ? Obsidian.Direct(tone switch
+    {
+        SentinelCardTone.Enabled => Appearance.Current.Success,
+        SentinelCardTone.Error => Appearance.Current.Error,
+        _ => Appearance.Current.Subtext,
+    }) : tone switch
     {
         SentinelCardTone.Enabled => Obsidian.Color(0x63efbb),
         SentinelCardTone.Error => Obsidian.Color(0xff9197),
@@ -177,6 +187,16 @@ public static class SentinelStatusCard
 
     private static void PushPluginButtons(SentinelCardTone tone)
     {
+        if (LightCard)
+        {
+            var t = Appearance.Current;
+            ImGui.PushStyleColor(ImGuiCol.Text, Obsidian.Direct(t.Text));
+            ImGui.PushStyleColor(ImGuiCol.Button, Obsidian.Direct(t.Card));
+            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, Obsidian.Direct(t.Hover));
+            ImGui.PushStyleColor(ImGuiCol.ButtonActive, Obsidian.Direct(t.Selected));
+            ImGui.PushStyleColor(ImGuiCol.Border, Obsidian.Direct(t.Border));
+            return;
+        }
         var (normal, hover, active, edge) = tone switch
         {
             SentinelCardTone.Enabled => (0x20483cu, 0x24654du, 0x287959u, 0x428768u),
