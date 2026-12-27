@@ -1,9 +1,9 @@
 <Project>
   <PropertyGroup>
-    <SentinelCoreVersion>0.11.0.1</SentinelCoreVersion>
-    <VersionPrefix>0.11.0.1</VersionPrefix>
+    <SentinelCoreVersion>0.12.0.1</SentinelCoreVersion>
+    <VersionPrefix>0.12.0.1</VersionPrefix>
     <!-- The release workflow verifies both planning and UI tests before packaging. -->
-    <PackageVersion>0.11.0.1</PackageVersion>
+    <PackageVersion>0.12.0.1</PackageVersion>
     <AssemblyVersion>0.4.1.0</AssemblyVersion>
     <FileVersion>$(SentinelCoreVersion)</FileVersion>
     <InformationalVersion>$(SentinelCoreVersion)</InformationalVersion>

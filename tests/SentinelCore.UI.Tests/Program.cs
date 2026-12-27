@@ -1,8 +1,15 @@
 using System.Numerics;
 using SentinelCore.UI;
 
+if (args.Contains("--hud-studio"))
+{
+    HudStudioTests.Run();
+    return 0;
+}
+
 var tests = new (string Name, Action Run)[]
 {
+    ("HUD Studio component ownership and isolated hosts", HudStudioTests.Run),
     ("MTR installation, settings, live availability and compact actions", MtrCardTests.Run),
     ("Native navigation IPC, preview isolation, mesh, local ownership and cancellation", MtrHarness.Run),
     ("Appearance sync across isolated plugin assemblies", () =>

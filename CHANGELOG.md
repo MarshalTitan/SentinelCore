@@ -1,3 +1,7 @@
+# 0.12.0.1
+
+Prism, HUD and Hub share one per-character HUD editor and the same rendering decisions. Profiles can attach the shared appearance to a reviewed profile. Saved settings remain in their original plugins until a user chooses an override. Includes presets, recovery, a live module inspector and isolated-host tests.
+
 # 0.11.0.1
 
 Hub can distribute selected visual settings separately from theme choice. Compact navigation is independent of spacing. Explicit text and background values replace local factors without rewriting preferences. The new vendor search opens Exchange results without requesting travel or purchases.
