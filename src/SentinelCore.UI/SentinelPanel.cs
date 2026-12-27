@@ -155,7 +155,7 @@ public sealed class SentinelPanel : IDisposable
         if (ImGui.Button("Minimize")) Toggle();
         ImGui.SameLine();
         ImGui.SetNextItemWidth(160 * scale);
-        var pct = (int)MathF.Round(100 * prefs.Opacity);
+        var pct = (int)MathF.Round(100 * Appearance.Backdrop(prefs.Opacity));
         if (ImGui.SliderInt("Opacity", ref pct, 20, 100, "%d%%", ImGuiSliderFlags.AlwaysClamp))
             prefs.Opacity = pct / 100f;
         if (ImGui.IsItemDeactivatedAfterEdit()) save();
@@ -170,7 +170,7 @@ public sealed class SentinelPanel : IDisposable
         var visible = ImGui.BeginChild(pages[prefs.Page].Label);
         try
         {
-            var unit = scale * .78f * prefs.Design.TextScale;
+            var unit = scale * .78f * Appearance.LayoutScale(prefs.Design.TextScale);
             var area = ImGui.GetContentRegionAvail() / unit;
             if (visible) Content(new(ImGui.GetCursorScreenPos(), unit, area.X, area.Y));
         }

@@ -105,6 +105,16 @@ public static class SentinelModernAppShell
         if (primaryNavigation.Count == 0 && !options.Layout.HidePrimaryNavigation)
             throw new ArgumentException("At least one primary navigation item is required.", nameof(primaryNavigation));
 
+        var visual = Appearance.Current;
+        if (Appearance.Managed)
+        {
+            var shape = options.Layout == default ? SentinelModernAppLayoutOptions.Default : options.Layout;
+            options = options with { Scale = options.Scale * visual.InterfaceScale,
+                CanvasOpacity = Appearance.Backdrop(options.CanvasOpacity),
+                Layout = shape with { RailWidth = Math.Max(shape.RailButtonSize+4, shape.RailWidth *
+                    (visual.CompactNavigation==true ? .8f : visual.SidebarScale)),
+                    ContentPadding = shape.ContentPadding * visual.Spacing * (visual.Compact ? .8f : 1) } };
+        }
         state.BeginFrame(options.SelectedPageId, options.DeltaTime, options.ReducedMotion);
         var origin = ImGui.GetCursorScreenPos();
         var available = ImGui.GetContentRegionAvail();

@@ -28,6 +28,11 @@ public sealed record ThemeSpec
     public uint Success { get; set; } = 0x79eeb1;
     public uint Warning { get; set; } = 0xffc65c;
     public uint Error { get; set; } = 0xff8e78;
+    public bool? CompactNavigation { get; set; }
+    public float? BackgroundOpacity { get; set; }
+    public float InterfaceScale { get; set; } = 1;
+    public bool AbsoluteText { get; set; }
+    public bool LocalTheme { get; set; }
     public float WindowOpacity { get; set; } = 1;
     public float CardOpacity { get; set; } = 1;
     public float Dimming { get; set; } = .25f;
@@ -70,6 +75,7 @@ public sealed record ThemeSpec
             && !Name.Any(c=>char.IsControl(c) || char.GetUnicodeCategory(c)==System.Globalization.UnicodeCategory.Format)
             && Enum.IsDefined(Kind) && Enum.IsDefined(Quality)
             && (Accent|Secondary|Background|Card|Sidebar|Text|Subtext|Header|Border|Hover|Selected|Progress|Toggle|Success|Warning|Error)<=0xffffff
+            && Within(InterfaceScale,.8f,1.3f) && (BackgroundOpacity is null || Within(BackgroundOpacity.Value,.2f))
             && Within(WindowOpacity,.35f) && Within(CardOpacity,.35f) && Within(Dimming) && Within(Glass) && Within(Blur)
             && Within(Radius,0,24) && Within(BorderWidth,.5f,4) && Within(Shadow) && Within(Glow)
             && Within(IconScale,.8f,1.3f) && Within(TextScale,.8f,1.3f) && Within(HeaderScale,.8f,1.3f)

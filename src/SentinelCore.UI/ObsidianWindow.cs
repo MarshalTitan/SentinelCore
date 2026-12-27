@@ -13,7 +13,7 @@ public static class ObsidianWindow
     public static float Unit(float width, float scale) => Math.Clamp(width / 1506f, .72f * scale, 1.15f * scale);
     public static float Rail(float logicalWidth, bool compact)
     {
-        float rail = compact || logicalWidth < 1240 ? 86 : 287;
+        float rail = Appearance.Navigation(compact) || logicalWidth < 1240 ? 86 : 287;
         if (!Appearance.Styled) return rail;
         var t = Appearance.Current;
         return Math.Clamp(rail * t.SidebarScale, rail < 150 ? 78 : 232, rail < 150 ? 122 : Math.Max(232, logicalWidth - 935));
@@ -25,7 +25,7 @@ public static class ObsidianWindow
     {
         using var style = ObsidianStyle.Active ? default : ObsidianStyle.Push(options);
         var size = ImGui.GetWindowSize();
-        var unit = collapsed ? 48 * scale / 66 : Math.Min(Unit(size.X, scale) * options.TextScale, Math.Max(.55f * scale, size.X / 620));
+        var unit = collapsed ? 48 * scale / 66 : Math.Min(Unit(size.X, scale) * Appearance.LayoutScale(options.TextScale), Math.Max(.55f * scale, size.X / 620));
         var root = new ObsidianCanvas(ImGui.GetWindowPos(), unit, size.X / unit, size.Y / unit);
         var rail = Rail(root.Width, options.IconRail);
         ImGui.PushStyleColor(ImGuiCol.ChildBg, Vector4.Zero);
@@ -139,7 +139,7 @@ public static class ObsidianWindow
                 c.Line(slider - 36 + j, 33 - dy, slider - 36 + j, 33 + dy, Silver, 1.45f);
             }
         }
-        var value = (int)MathF.Round(SentinelWindowOpacity.Normalize(opacity.Value) * 100);
+        var value = (int)MathF.Round(SentinelWindowOpacity.Normalize(Appearance.Backdrop(opacity.Value)) * 100);
         c.Cursor(slider, 33 - ImGui.GetFontSize() / c.Scale / 2 - 5);
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(2, 5) * c.Scale);
         ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 0);

@@ -47,6 +47,11 @@ public class AppearanceHarness : DispatchProxy
             if (!valid) throw new InvalidOperationException("Preset is invalid.");
             return args[1]!;
         }
+        public bool Sync(ThemeSpec spec,LookField fields,string[]? targets=null) =>
+            (bool)Call("Sync",Theme(spec.Export()),Enum.ToObject(type.Assembly.GetType("SentinelCore.UI.LookField")!,(int)fields),true,targets)!;
+        public bool Matches(float scale=.85f)=>ThemeSpec.TryImport(Capture(),out var t) &&
+            t.TextScale==scale && t.AbsoluteText && t.CompactNavigation==true && !t.Compact &&
+            t.BackgroundOpacity==.8f;
         public bool Save(string json,string? old=null)=>(bool)Call("SavePreset",Theme(json),old)!;
         public int Presets=>((System.Collections.ICollection)type.GetProperty("Presets")!.GetValue(null)!).Count;
         public void Apply(int index,bool all)
@@ -145,6 +150,31 @@ public class AppearanceHarness : DispatchProxy
             using (var late=new Instance("SentinelHUD"))
                 Check(hub.Capture()==liquid && late.Capture()==liquid,"Prism survives Hub restart and late join");
             Check(bus.Count==0,"Prism IPC cleanup");
+            try
+            {
+                clients.Clear();
+                using var hub=new Instance("SentinelHub");
+                foreach (string id in Appearance.Plugins.Where(id=>id!="SentinelHub"))
+                    clients.Add(new Instance(id));
+                clients[0].Choose(4);
+                var settings=new ThemeSpec { TextScale=.85f,CompactNavigation=true,BackgroundOpacity=.8f,Compact=true };
+                var fields=LookField.Text|LookField.Navigation|LookField.Background;
+                Check(hub.Sync(settings,fields) && hub.Matches() && clients.All(x=>x.Matches()),
+                    $"85 percent text, compact navigation, 80 percent background across {clients.Count+1} isolated sessions");
+                Check(ThemeSpec.TryImport(clients[0].Capture(),out var kept) && kept.Kind==SentinelThemeKind.Imperial,
+                    "Field update preserves theme override");
+                Check(Appearance.Plugins.All(id=>(string)hub.Call("Delivery",id)! == "Applied"),"Check every receipt");
+                var first=Appearance.Plugins.First(id=>id!="SentinelHub");
+                Check(hub.Sync(settings with {TextScale=1.2f},LookField.Text,[first]) && clients[0].Matches(1.2f)
+                    && clients.Skip(1).All(c=>c.Matches()),"Selected text override");
+                Check((bool)hub.Call("Restore",new object[]{new[]{first}})! && clients[0].Matches(),"Restore individual fields");
+                Check((bool)clients[0].Call("RestoreProfile",imperial)! && clients.All(x=>x.Matches()),"Profile change retains synchronization");
+            }
+            finally {foreach(var client in clients)client.Dispose();}
+            using(var hub=new Instance("SentinelHub"))
+            using(var later=new Instance("SentinelAzure"))
+                Check(hub.Matches() && later.Matches(),"Sync restart and later enable");
+            Check(bus.Count==0,"Field IPC cleanup");
             Console.WriteLine(total+" successful checks");
         }
         finally

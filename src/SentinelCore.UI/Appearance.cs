@@ -20,10 +20,10 @@ public static partial class Appearance
     public static ThemeSpec Current => Effective ?? ThemeSpec.BuiltIns[2];
     public static string Caption => Current.Name;
     public static bool Styled => preview!=null || active?.Style==true;
-    public static int Resolve(int local) => Effective is {} e ? Math.Min((int)e.Kind,2) : local;
+    public static int Resolve(int local) => Effective is { LocalTheme:false } e ? Math.Min((int)e.Kind,2) : local;
     public static IReadOnlyList<string> Plugins { get; } = Array.AsReadOnly(HubDirectory.Entries.Select(x=>x.Id).ToArray());
     private static readonly Store Empty=new();
-    public static ThemeSpec? Global => active?.Settings.Global;
+    public static ThemeSpec? Global => active?.Settings.Shared is {} patch ? patch.Merge(active.Settings.Global) : active?.Settings.Global;
     public static IReadOnlyDictionary<string,ThemeSpec> Overrides => (active?.Settings??Empty).Overrides;
     public static IReadOnlyList<ThemeSpec> Presets => (active?.Settings??Empty).Presets;
 
@@ -48,7 +48,7 @@ public static partial class Appearance
     public static bool RestoreProfile(string json)
     {
         if (!ThemeSpec.TryImport(json,out var spec) || active==null) return false;
-        if (active.IsHub) return Apply(spec,true);
+        if (active.IsHub) return Profile(spec);
         if (active.Send(ProfileChannel,json)) return true;
         // No Hub is required for a profile switch among currently loaded plugins.
         if (!active.Receive(json)) return false;
@@ -75,10 +75,16 @@ public static partial class Appearance
         if (active.AssignRemote(json)) return true;
         return active.Receive(json);
     }
+    private static bool Profile(ThemeSpec spec) => Change(x=>
+    {
+        x.Global=spec with {};
+        if (!x.Continuous) { x.Shared=null; x.Individual.Clear(); }
+        if (x.Shared==null && x.Individual.Count==0) { x.Overrides.Clear(); x.Local.Clear(); }
+    },Plugins);
     public static bool Apply(ThemeSpec spec,bool clearOverrides=false)
     {
         if (!spec.Valid()) return false;
-        return Change(x=> { x.Global=spec with {}; if(clearOverrides) { x.Overrides.Clear(); x.Local.Clear(); } },Plugins);
+        return Change(x=> { x.Global=spec with {}; if(clearOverrides) { x.Overrides.Clear(); x.Local.Clear(); x.Shared=null; x.Individual.Clear(); } },Plugins);
     }
     public static bool Assign(ThemeSpec spec,IEnumerable<string> ids)
     {
@@ -92,7 +98,7 @@ public static partial class Appearance
         return selected.Length>0 && Change(x=>{
             foreach(var id in selected)
             {
-                x.Overrides.Remove(id); x.Local.Remove(id);
+                x.Overrides.Remove(id); x.Local.Remove(id); x.Individual.Remove(id);
                 if (x.Global==null) x.Restored.Add(id);
             }
         },selected);
@@ -103,7 +109,7 @@ public static partial class Appearance
         x.Presets.Clear();
         x.Overrides.Clear();
         x.Local.Clear();
-        x.Restored.Clear();
+        x.Restored.Clear(); x.Individual.Clear(); x.Shared=null; x.Continuous=true;
     },Plugins);
     private static bool Same(string a,string b) => string.Equals(a.Trim(),b.Trim(),StringComparison.OrdinalIgnoreCase);
     public static bool SavePreset(ThemeSpec spec,string? replaceName=null)
@@ -139,17 +145,26 @@ public static partial class Appearance
         public Dictionary<string,ThemeSpec> Overrides { get; set; }=new();
         public HashSet<string> Local { get; set; }=new();
         public HashSet<string> Restored { get; set; }=new();
+        public Selection? Shared {get;set;}
+        public bool Continuous {get;set;}=true;
+        public Dictionary<string,Selection> Individual {get;set;}=new();
         public List<ThemeSpec> Presets { get; set; }=[];
-        internal Store Copy()=>new(){Global=Global,Overrides=new(Overrides),Presets=[..Presets],Local=[..Local],Restored=[..Restored]};
-        internal ThemeSpec? For(string id)=>Local.Contains(id)?null:Overrides.GetValueOrDefault(id)??Global??
-            (Restored.Contains(id)?ThemeSpec.BuiltIns[2]:null);
+        internal Store Copy()=>new(){Shared=Shared,Continuous=Continuous,Individual=new(Individual),Global=Global,Overrides=new(Overrides),Presets=[..Presets],Local=[..Local],Restored=[..Restored]};
+        internal ThemeSpec? For(string id)
+        {
+            var local=Local.Contains(id)?null:Overrides.GetValueOrDefault(id)??Global??
+                (Restored.Contains(id)?ThemeSpec.BuiltIns[2]:null);
+            var basis=Shared?.Merge(local)??local;
+            return Individual.GetValueOrDefault(id)?.Merge(basis)??basis;
+        }
         internal static Store Decode(string json)
         {
             if (json.Length>512000) return new();
             try
             {
                 var v=JsonSerializer.Deserialize<Store>(json,new JsonSerializerOptions{MaxDepth=8,AllowDuplicateProperties=false});
-                if(v is {Schema:1,Overrides.Count:<=128,Presets.Count:<=100,Local.Count:<=128,Restored.Count:<=128} &&
+                if(v is {Schema:1,Individual.Count:<=128,Overrides.Count:<=128,Presets.Count:<=100,Local.Count:<=128,Restored.Count:<=128} &&
+                    (v.Shared==null || v.Shared.Valid()) && v.Individual.All(k=>Plugins.Contains(k.Key) && k.Value?.Valid()==true) &&
                     v.Local.All(Plugins.Contains) && v.Restored.All(Plugins.Contains) &&
                     (v.Global==null||v.Global.Valid()) && v.Overrides.All(k=>Plugins.Contains(k.Key) && k.Value?.Valid()==true)
                     && v.Presets.All(p=>p?.Valid()==true)) return v;
@@ -178,8 +193,17 @@ public static partial class Appearance
         {
             try {add(); cleanup.Push(remove);} catch(Exception) { }
         }
-        public string Read(string key)=>Settings.Local.Contains(key) ? "@local" :
-            Plugins.Contains(key) ? Settings.For(key)?.Export()??"" : "";
+        public string Read(string key)=>Plugins.Contains(key) ? Settings.For(key)?.Export()??(Settings.Local.Contains(key)?"@local":"") : "";
+        public string Status(string key)
+        {
+            try
+            {
+                var sub=pi.GetIpcSubscriber<string,bool>($"Sentinel.{key}.Appearance.Check.v1");
+                if(sub.HasFunction)return sub.InvokeFunc(Read(key))?"Applied":"Waiting for retry";
+                return pi.GetIpcSubscriber<string,bool>(Channel(key)).HasFunction?"Update required":"Waiting for plugin";
+            }
+            catch(Exception){ return "Waiting for plugin"; }
+        }
         private static bool FromClient(string key,string payload)
         {
             if(key=="SentinelHub" || !Plugins.Contains(key)) return false;
@@ -204,12 +228,14 @@ public static partial class Appearance
                     var assign=pi.GetIpcProvider<string,string,bool>(AssignChannel);
                     Register(()=>assign.RegisterFunc(FromClient),assign.UnregisterFunc);
                     var profile=pi.GetIpcProvider<string,bool>(ProfileChannel);
-                    Register(()=>profile.RegisterFunc(payload=>ThemeSpec.TryImport(payload,out var t) && Apply(t,true)),profile.UnregisterFunc);
+                    Register(()=>profile.RegisterFunc(payload=>ThemeSpec.TryImport(payload,out var t) && Profile(t)),profile.UnregisterFunc);
                     foreach(var target in Plugins)
                         if (target!=id && Read(target) is {Length:>0} payload) Send(Channel(target),payload);
                 }
                 else
                 {
+                    var check=pi.GetIpcProvider<string,bool>($"Sentinel.{id}.Appearance.Check.v1");
+                    Register(()=>check.RegisterFunc(raw=>raw=="" || (Effective?.Export()??"@local")==raw),check.UnregisterFunc);
                     var provider=pi.GetIpcProvider<string,bool>(Channel(id));
                     Register(()=>provider.RegisterFunc(Receive),provider.UnregisterFunc);
                     var sub=pi.GetIpcSubscriber<string,string>(ReadChannel);

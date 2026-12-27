@@ -25,7 +25,7 @@ public readonly record struct SentinelWindowOpacity(float Value, Action<float> C
         => colour with { W = colour.W * (surfaceFactor ?? 1f) };
 
     /// <summary>Scope to the main window and any controls, menus or popups it draws.</summary>
-    public static float Effective(float value) => Appearance.Styled
+    public static float Effective(float value) => Appearance.Current.BackgroundOpacity is {} bg ? Normalize(bg) : Appearance.Styled
         ? Appearance.Current.Effects ? Normalize(value * Appearance.Current.WindowOpacity) : 1f
         : Normalize(value);
     public static ForegroundScope PushForeground(float value) => new(Effective(value));
@@ -33,15 +33,18 @@ public readonly record struct SentinelWindowOpacity(float Value, Action<float> C
     public readonly struct ForegroundScope : IDisposable
     {
         private readonly bool pushed;
+        private readonly bool text;
         private readonly float? previousFactor;
 
         internal ForegroundScope(float opacity)
         {
+            text = !ObsidianStyle.Active && Appearance.Current.AbsoluteText && surfaceFactor==null;
+            if(text) ImGui.SetWindowFontScale(Appearance.Current.TextScale * Appearance.Current.InterfaceScale);
             pushed = opacity < 1f;
             previousFactor = surfaceFactor;
             if (!pushed) return;
 
-            var foreground = ForegroundOpacity(opacity);
+            var foreground = Appearance.Current.BackgroundOpacity.HasValue ? 1f : ForegroundOpacity(opacity);
             surfaceFactor = opacity / foreground;
             ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * foreground);
             foreach (var colour in SurfaceColours)
@@ -50,6 +53,7 @@ public readonly record struct SentinelWindowOpacity(float Value, Action<float> C
 
         public void Dispose()
         {
+            if(text) ImGui.SetWindowFontScale(1f);
             if (!pushed) return;
             ImGui.PopStyleColor(SurfaceColours.Length);
             ImGui.PopStyleVar();
@@ -59,14 +63,14 @@ public readonly record struct SentinelWindowOpacity(float Value, Action<float> C
 
     public static void Prepare(float value, bool customCanvas)
     {
-        var opacity = Normalize(value);
+        var opacity = Effective(value);
         if (opacity < 1f)
             ImGui.SetNextWindowBgAlpha(customCanvas ? 0f : opacity);
     }
 
     public void Draw(float width, float scale)
     {
-        var percent = (int)MathF.Round(Normalize(Value) * 100f);
+        var percent = (int)MathF.Round(Normalize(Appearance.Backdrop(Value)) * 100f);
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(4f, 2f) * scale);
         try
         {

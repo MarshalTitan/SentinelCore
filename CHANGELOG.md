@@ -1,3 +1,7 @@
+# 0.11.0.1
+
+Hub can distribute selected visual settings separately from theme choice. Compact navigation is independent of spacing. Explicit text and background values replace local factors without rewriting preferences. The new vendor search opens Exchange results without requesting travel or purchases.
+
 # 0.10.0.1
 
 The MappingTheRealm dependency card now offers the Puni.sh repository only after confirming the provider is missing. Installed copies show Open Settings, with enable or update guidance when needed. The shared UI has no source link action. This change leaves navigation and IPC behavior intact.

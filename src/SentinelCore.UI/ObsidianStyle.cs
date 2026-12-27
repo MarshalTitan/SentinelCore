@@ -214,7 +214,7 @@ public static class ObsidianStyle
             reducedMotion |= options?.ReducedMotion == true;
             set?.Prepare();
             fonts = set;
-            multiplier = (options?.TextScale ?? 1) * Math.Clamp(panelScale, .5f, 2);
+            multiplier = Appearance.LayoutScale(options?.TextScale ?? 1) * Math.Clamp(panelScale, .5f, 2);
             depth++;
             enabled = true;
             styled = Appearance.Styled;
