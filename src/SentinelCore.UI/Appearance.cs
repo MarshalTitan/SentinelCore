@@ -15,12 +15,18 @@ public static partial class Appearance
     private static Session? active;
     internal static bool Attached => active!=null;
     [ThreadStatic] private static ThemeSpec? preview;
-    private static ThemeSpec? Effective => preview ?? active?.Effective;
+    private static ThemeSpec? Owner => preview ?? active?.Effective;
+    // Native/game palettes, profile capture and owner previews never borrow host chrome.
+    public static bool OwnerManaged => Owner != null;
+    public static ThemeSpec OwnerCurrent => Owner ?? ThemeSpec.BuiltIns[2];
+    public static bool OwnerStyled => preview!=null || active?.Style==true;
+    public static int OwnerLayout(int local) => Owner is { LocalTheme:false } e ? Math.Min((int)e.Kind,2) : local;
+    private static ThemeSpec? Effective => EmbeddedTheme.Active?.Theme ?? Owner;
     public static bool Managed => Effective!=null;
     public static ThemeSpec Current => Effective ?? ThemeSpec.BuiltIns[2];
     public static string Caption => Current.Name;
-    public static bool Styled => preview!=null || active?.Style==true;
-    public static int Resolve(int local) => Effective is { LocalTheme:false } e ? Math.Min((int)e.Kind,2) : local;
+    public static bool Styled => EmbeddedTheme.Active?.Wire.Styled ?? OwnerStyled;
+    public static int Resolve(int local) => EmbeddedTheme.Active?.Wire.Layout ?? OwnerLayout(local);
     public static IReadOnlyList<string> Plugins { get; } = Array.AsReadOnly(HubDirectory.Entries.Select(x=>x.Id).ToArray());
     private static readonly Store Empty=new();
     public static ThemeSpec? Global => active?.Settings.Shared is {} patch ? patch.Merge(active.Settings.Global) : active?.Settings.Global;
@@ -44,7 +50,7 @@ public static partial class Appearance
         return session;
     }
 
-    public static string Capture(int local=2) => (Effective??ThemeSpec.BuiltIns[IsBuiltIn(local) ? local : 2]).Export();
+    public static string Capture(int local=2) => (Owner??ThemeSpec.BuiltIns[IsBuiltIn(local) ? local : 2]).Export();
     public static bool RestoreProfile(string json)
     {
         if (!ThemeSpec.TryImport(json,out var spec) || active==null) return false;

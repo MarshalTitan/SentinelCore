@@ -18,11 +18,12 @@ public readonly record struct SentinelWindowOpacity(float Value, Action<float> C
     // Adjust passive fills by the remaining factor only. Keep the foreground factor
     // for native and custom buttons, switch tracks, menu items and popup backgrounds.
     [ThreadStatic] private static float? surfaceFactor;
+    internal static float? SurfaceFactor => EmbeddedTheme.Active is {} host ? host.Wire.Surface : surfaceFactor;
     private static readonly ImGuiCol[] SurfaceColours =
         [ImGuiCol.ChildBg, ImGuiCol.TableRowBg, ImGuiCol.TableRowBgAlt, ImGuiCol.TableHeaderBg, ImGuiCol.ScrollbarBg];
 
     public static Vector4 Background(Vector4 colour)
-        => colour with { W = colour.W * (surfaceFactor ?? 1f) };
+        => colour with { W = colour.W * (SurfaceFactor ?? 1f) };
 
     /// <summary>Scope to the main window and any controls, menus or popups it draws.</summary>
     public static float Effective(float value) => Appearance.Current.BackgroundOpacity is {} bg ? Normalize(bg) : Appearance.Styled

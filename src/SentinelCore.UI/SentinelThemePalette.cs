@@ -29,6 +29,7 @@ public static class SentinelThemePalette
     public static Vector4 Text => ObsidianStyle.Active || Appearance.Styled ? Obsidian.Color(0xf5f6f7) : SentinelModernPalette.Text;
     public static Vector4 Muted => ObsidianStyle.Active || Appearance.Styled ? Obsidian.Color(0xa9afb6) : SentinelModernPalette.Muted;
     public static Vector4 Subtle => ObsidianStyle.Active || Appearance.Styled ? Obsidian.Color(0x838b92) : SentinelModernPalette.Subtle;
+    public static Vector4 ToggleOn => Appearance.Styled ? Obsidian.Direct(Appearance.Current.Toggle) : Accent;
     public static Vector4 ToggleOff => ObsidianStyle.Active || Appearance.Styled ? Obsidian.Color(0x54585c) : SentinelModernPalette.ToggleOff;
     public static Vector4 ToggleKnobOn => ObsidianStyle.Active || Appearance.Styled ? Obsidian.Color(0xffffff) : SentinelModernPalette.ToggleKnobOn;
     public static Vector4 ToggleKnobOff => ObsidianStyle.Active || Appearance.Styled ? Obsidian.Color(0xc7ccd0) : SentinelModernPalette.ToggleKnobOff;

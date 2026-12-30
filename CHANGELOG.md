@@ -1,3 +1,7 @@
+# 0.12.0.2
+
+Embedded controls now inherit their host's widget palette, layout, scale, motion and opacity for a single synchronous draw. The shared HUD editor and switches follow the active theme. Includes isolated assembly rendering tests, deliberate Modern 2 selection, nested forwarding and failed-draw cleanup.
+
 # 0.12.0.1
 
 Prism, HUD and Hub share one per-character HUD editor and the same rendering decisions. Profiles can attach the shared appearance to a reviewed profile. Saved settings remain in their original plugins until a user chooses an override. Includes presets, recovery, a live module inspector and isolated-host tests.

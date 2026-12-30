@@ -752,7 +752,7 @@ public static class SentinelModernSwitch
             22f);
         var trackColour = Vector4.Lerp(
             SentinelThemePalette.ToggleOff,
-            SentinelThemePalette.Accent,
+            SentinelThemePalette.ToggleOn,
             valueProgress);
         drawList.AddRectFilled(
             trackMinimum,

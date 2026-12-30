@@ -111,10 +111,10 @@ public static class ObsidianStyle
     [ThreadStatic] private static ObsidianFonts? fonts;
     [ThreadStatic] private static float multiplier;
     [ThreadStatic] private static bool reducedMotion;
-    internal static bool Motion => !reducedMotion && Appearance.Current.Motion;
+    internal static bool Motion => EmbeddedTheme.Active is {} host ? !host.Wire.ReducedMotion : !reducedMotion && Appearance.Current.Motion;
     internal static float Dpi => MathF.Max(.25f, ImGui.GetIO().FontGlobalScale);
-    public static bool Active => depth != 0 && !Obsidian.ModernCanvas;
-    public static float Scale => Dpi * (Active ? multiplier : 1);
+    public static bool Active => EmbeddedTheme.Active is {} host ? host.Wire.Layout >= Obsidian.Theme : depth != 0 && !Obsidian.ModernCanvas;
+    public static float Scale => EmbeddedTheme.Active?.Wire.Scale ?? Dpi * (Active ? multiplier : 1);
     internal static ObsidianFonts.Selection Type(float px, bool bold, string? label = null)
     {
         // For scripts outside the bundled Latin family keep the localized body face.

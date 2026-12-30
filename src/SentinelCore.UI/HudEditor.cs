@@ -192,12 +192,12 @@ public static partial class HudStudio
                 ImGui.EndCombo();
             }
             bool style=value.Enabled??s.PrismState?.Enabled.Contains(id)==true;
-            if (ImGui.Checkbox("Style native elements with Prism",ref style)) value=value with { Enabled=style };
+            if (ObsidianStyle.Checkbox("Style native elements with Prism",ref style)) value=value with { Enabled=style };
             if (value.Mode==HudMode.Native) ImGui.TextWrapped("Native FFXIV retains your choices without applying them.");
             if (hud && value.Mode is HudMode.Hud or HudMode.Combined)
                 ImGui.TextWrapped("Enable the corresponding HUD module below to use its replacement. Visibility rules still apply.");
             bool follow=value.FollowTheme;
-            if (ImGui.Checkbox("Follow Prism theme",ref follow))
+            if (ObsidianStyle.Checkbox("Follow Prism theme",ref follow))
                 value=follow ? new(){ Mode=value.Mode, Enabled=value.Enabled, FollowTheme=true } :
                     decision.Look with { FollowTheme=false };
             ImGui.SetNextItemWidth(-1);

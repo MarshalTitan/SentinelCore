@@ -9,6 +9,7 @@ if (args.Contains("--hud-studio"))
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Embedded theme vertices, isolated providers, nesting and restoration", EmbeddedThemeTests.Run),
     ("HUD Studio component ownership and isolated hosts", HudStudioTests.Run),
     ("MTR installation, settings, live availability and compact actions", MtrCardTests.Run),
     ("Native navigation IPC, preview isolation, mesh, local ownership and cancellation", MtrHarness.Run),

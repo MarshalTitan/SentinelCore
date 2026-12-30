@@ -128,7 +128,7 @@ public static class SentinelModernControls
             trackMin,
             trackMax,
             ImGui.GetColorU32(
-                value ? SentinelThemePalette.Accent : SentinelThemePalette.ToggleOff),
+                value ? SentinelThemePalette.ToggleOn : SentinelThemePalette.ToggleOff),
             trackHeight * 0.5f);
 
         var knobCenter = new Vector2(
