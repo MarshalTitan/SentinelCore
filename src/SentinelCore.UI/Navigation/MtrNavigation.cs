@@ -30,6 +30,19 @@ public sealed partial class MtrNavigation : IDisposable
     private int calculationError;
     public Action<string>? OnControl { get; set; }
 
+    /// <summary>True during the synchronous pause notification triggered by movement input.
+    /// Consumers that distinguish a temporary handoff should capture this in OnControl.
+    /// Explicit IPC controls, failures and later callbacks never inherit it.</summary>
+    public bool HandlingManualOverride { get; private set; }
+
+    private void PauseForInput()
+    {
+        Report("ManualOverride");
+        HandlingManualOverride = true;
+        try { Pause(); }
+        finally { HandlingManualOverride = false; }
+    }
+
     public MtrNavigation(IDalamudPluginInterface pi, string plugin, Func<uint> territory,
         Func<Vector3?> position, string workflow = "Navigation", int priority = 50, bool previewOnly = false)
     {
@@ -174,8 +187,7 @@ public sealed partial class MtrNavigation : IDisposable
         if (Interlocked.Exchange(ref calculationError,0) != 0) Report("CalculationFailed");
         if (!Paused && route!=null && ManualInput(now))
         {
-            Report("ManualOverride");
-            Pause();
+            PauseForInput();
             return;
         }
         if (now < nextCheck) return;

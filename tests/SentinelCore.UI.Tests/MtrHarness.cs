@@ -155,5 +155,25 @@ public class MtrHarness : DispatchProxy
         otherOwner.Refresh();
         Expect(!otherOwner.IsRecovering && !otherOwner.Owns && otherOwner.Error.Length!=0,"reviewed path never auto-replans");
         Expect(legacyCalls==0,"no bridge calls");
+
+        // Simulate the callback branch after a sampled key or stick movement.
+        // The public IPC verbs must not be able to impersonate local input.
+        using var handoff = new MtrNavigation(pi,"SentinelGoals",()=>zone,()=>Vector3.Zero);
+        handoff.Refresh();
+        int previousStops=stops;
+        Expect(handoff.MoveClose(target,false,1),"start handoff route");
+        var sources = new List<(string,bool)>();
+        handoff.OnControl = command => sources.Add((command,handoff.HandlingManualOverride));
+        var interrupt=typeof(MtrNavigation).GetMethod("PauseForInput",BindingFlags.NonPublic|BindingFlags.Instance)!;
+        interrupt.Invoke(handoff,null);
+        Expect(stops==previousStops+1 && handoff.Paused && !handoff.Owns &&
+            sources.Count==1 && sources[0]==("pause",true),"movement stops and notifies once");
+        Expect(!handoff.HandlingManualOverride && !handoff.Control("ManualOverride"),"local origin is scoped");
+        handoff.Reset();
+        Expect(!handoff.IsRecovering && !handoff.Paused && handoff.Snapshot.Destination=="","reset drops previous route");
+        Expect(handoff.Pause() && sources.Count==2 && sources[1]==("pause",false),"explicit pause remains latched");
+        handoff.OnControl = _ => throw new InvalidOperationException();
+        interrupt.Invoke(handoff,null);
+        Expect(!handoff.HandlingManualOverride && handoff.Paused && handoff.Error.Length>0,"callback failure stays paused");
     }
 }

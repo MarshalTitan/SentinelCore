@@ -1,3 +1,7 @@
+# 0.13.0.3
+
+Movement callbacks can distinguish a keyboard or controller interruption from an explicit pause. Existing clients still receive the same pause command and stop the route. No IPC or preference changes.
+
 # 0.13.0.2
 
 Honor the automatic stuck recovery opt-out at the final progress timeout as well as during early detection. A stalled route pauses for review when retries are disabled.
