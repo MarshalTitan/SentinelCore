@@ -22,7 +22,7 @@ Use one SentinelCore.Navigation.MtrNavigation per plugin from the UI package. Su
 
 The navigation coordinator tests cover operation epochs, late results, stall recovery, readiness and grounded landing. The IPC harness exercises provider versions, interrupted routing, contention, preview isolation and caller-scoped cancellation. Supervised client tests must still verify real IPC, same-territory transfers, dismounting, caves, NPCs and external handoffs.
 
-## Movement optimization in 0.13.0.0
+## Movement optimization in 0.13.0.1
 
 Use one MtrNavigation instance per active plugin on the framework thread. Register OnControl to save or pause the owning workflow and check Blocked before issuing interactions. A preview remains read-only. The existing Hub Preferences.v1 channel carries a Movement default and optional complete per-plugin Overrides. Existing travel permissions and gil caps still apply. Read Optimization for current choices. When Hub unloads, the next preference refresh uses standalone defaults.
 

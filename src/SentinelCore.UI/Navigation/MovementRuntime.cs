@@ -66,7 +66,7 @@ public sealed partial class MtrNavigation
     public MtrPreferences TravelPreferences => preferences;
     private MovementRuntime? runtime;
     private readonly PathProgress tracker=new();
-    private long routeSequence,nextManual;
+    private long routeSequence,nextManual,nextAbility;
     private int recoveries;
     private string decision="";
     private float? pathDistance;
@@ -93,18 +93,19 @@ public sealed partial class MtrNavigation
         try { restricted=runtime?.Restricted==true; } catch { restricted=true; }
         bool hold=finding || restricted;
         var issue=tracker.Sample(now,current,d,hold);
-        if (hold) { lastProgress=now; return; }
+        if (hold) { if (restricted) lastProgress=now; return; }
         if (issue!=MotionIssue.None && prefs.StuckRecovery && route.Replay && !finding)
         {
             Report(issue.ToString());
             Recover(issue==MotionIssue.Stalled ? "Route stalled" : "No progress towards destination");
             return;
         }
-        if (now-started>=750 && moving && route.Mode=="Ground" && runtime!=null &&
+        if (now>=nextAbility && now-started>=750 && moving && route.Mode=="Ground" && runtime!=null &&
             lease.Held && !Paused && (prefs.AutomaticSprint || prefs.AutomaticPeloton))
         {
             try
             {
+                nextAbility=now+750;
                 if (Read<bool>("IsPathingForCaller"))
                 {
                     var code=runtime.Buff(preferences,prefs,d,now);

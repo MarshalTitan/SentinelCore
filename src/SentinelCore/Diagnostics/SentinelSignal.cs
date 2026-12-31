@@ -25,6 +25,7 @@ public enum SignalSource
     Atlas,
     Azure,
     PvP,
+    Prism,
 }
 
 public enum SignalKind

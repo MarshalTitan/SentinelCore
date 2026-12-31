@@ -18,10 +18,17 @@ public sealed partial class MtrNavigation
     private Vector3 origin;
     private DateTimeOffset? lastSuccess;
 
+    private bool ForeignWorkflow()
+    {
+        if (SentinelActivityLease.CurrentOwner is not {Length:>0} owner || owner==plugin) return false;
+        Report("OwnershipConflict");
+        return true;
+    }
+
     public bool Reserve(string workflow)
     {
         if (disposed || previewOnly || Paused || stopping != null) return false;
-        if (ManualInput(Environment.TickCount64)) return false;
+        if (ManualInput(Environment.TickCount64) || ForeignWorkflow()) return false;
         if (!lease.Held && (busy || !lease.Acquire())) { Report("OwnershipConflict"); return false; }
         this.workflow = Label(workflow);
         if (!reserved)
@@ -68,7 +75,7 @@ public sealed partial class MtrNavigation
     {
         if (disposed || previewOnly || Paused || stopping != null) return false;
         Tick();
-        if (ManualInput(Environment.TickCount64) || Paused || !IsReady || (request.Fly && !CanFly) || request.Zone != zone || stopping != null) return false;
+        if (ManualInput(Environment.TickCount64) || ForeignWorkflow() || Paused || !IsReady || (request.Fly && !CanFly) || request.Zone != zone || stopping != null) return false;
         if (route != null) return route.Mode == request.Mode && route.Target == request.Target &&
             route.Radius == request.Radius && request.Local && route.Points.SequenceEqual(request.Points);
         if (!retry && retryAt != 0) return false;

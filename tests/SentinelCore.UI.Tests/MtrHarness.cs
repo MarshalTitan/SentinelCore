@@ -84,6 +84,8 @@ public class MtrHarness : DispatchProxy
         Expect(c.CanFly && c.Calculate(Vector3.Zero,target,true).GetAwaiter().GetResult().Single()==target,"preview");
         Expect(!c.MoveClose(target,true,1) && !c.Follow([target],false) && !c.Reserve("p") && !c.Stop(),"preview isolation");
         Expect(!a.MoveClose(new(float.NaN),false,1),"invalid coordinates");
+        using (var held=new SentinelCore.SentinelActivityLease("SentinelWorkshop"))
+            Expect(held.TryAcquire() && !a.Reserve("Train") && !a.MoveClose(target,false,1),"other activity");
         Expect(a.Reserve("Train") && !b.Reserve("Blue Mage") && !a.Busy,"reservation");
         a.Release(); Expect(b.Reserve("Blue Mage"),"handoff"); b.Release();
         a.Refresh(); b.Refresh();
