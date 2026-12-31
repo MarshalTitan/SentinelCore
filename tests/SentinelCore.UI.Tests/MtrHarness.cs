@@ -48,6 +48,11 @@ public class MtrHarness : DispatchProxy
         using var a = new MtrNavigation(pi,"SentinelTrain",()=>zone,()=>Vector3.Zero);
         using var b = new MtrNavigation(pi,"SentinelAzure",()=>zone,()=>Vector3.Zero);
         using var c = new MtrNavigation(pi,"SentinelAtlas",()=>zone,()=>Vector3.Zero,previewOnly:true);
+        Bus["SentinelHub.Navigation.Preferences.v1"]=()=>"""{"Movement":{"SprintDistance":40},"Overrides":{"SentinelTrain":{"SprintDistance":20}}}""";
+        a.Refresh(); b.Refresh();
+        Expect(a.Optimization.SprintDistance==20 && b.Optimization.SprintDistance==40,"distinct Hub settings");
+        Bus.Remove("SentinelHub.Navigation.Preferences.v1");
+        a.Refresh(); Expect(a.Optimization.SprintDistance==15,"standalone defaults");
         a.Refresh(); Expect(!a.Installed && a.Status=="Not installed","absence");
         installed=true; a.Refresh(); Expect(a.Installed && !a.Enabled,"disabled");
         enabled=true; version=new(1,9); a.Refresh(); Expect(a.Status=="Incompatible version","old provider");
@@ -83,6 +88,7 @@ public class MtrHarness : DispatchProxy
         a.Release(); Expect(b.Reserve("Blue Mage"),"handoff"); b.Release();
         a.Refresh(); b.Refresh();
         Expect(a.MoveClose(target,true,1) && a.MoveClose(target,true,1) && moves==1,"duplicate");
+        Expect(a.Snapshot.Navigating && a.Snapshot.Sequence==1 && !b.Snapshot.Navigating,"verified ownership");
         Expect(!b.MoveClose(target,true,1) && b.Stop() && stops==0,"foreign stop");
         Expect(MtrNavigation.ReadAll(pi).Count==2 && MtrNavigation.Send(pi,"SentinelTrain","pause") && stops==1,"Hub owner");
         a.Reset();

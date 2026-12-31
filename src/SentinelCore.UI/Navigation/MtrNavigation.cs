@@ -43,6 +43,11 @@ public sealed partial class MtrNavigation : IDisposable
         lease = new(plugin,priority);
         if (!previewOnly)
         {
+            try { runtime=pi.Create<MovementRuntime>(); }
+            catch { runtime=null; }
+        }
+        if (!previewOnly)
+        {
             try
             {
                 var state = pi.GetIpcProvider<string>(Key(plugin,"State"));
@@ -94,7 +99,10 @@ public sealed partial class MtrNavigation : IDisposable
         Owns = lease.Held, Pending = lease.Pending, Priority = priority, Busy = Busy || reserved, Paused = Paused,
         Status = Status, Mode = stopping != null ? "Stopping" : route?.Mode ?? (reserved ? "External" : "Idle"),
         Destination = (route ?? saved)?.Label ?? "", Distance = distance, EtaSeconds = eta,
-        Error = Error, Retries = retries, LastSuccess = lastSuccess
+        Error = Error, Retries = retries, LastSuccess = lastSuccess,
+        Motion = MotionState, Navigating = route!=null && !Paused && lease.Held,
+        Recoveries = recoveries, LastDecision = decision, Sequence = routeSequence,
+        RemainingPath = pathDistance, StationarySeconds = route is {Local:true} ? tracker.StationarySeconds : null
     };
 
     private static string Key(string id,string op) => $"Sentinel.{id}.Navigation.{op}.v1";
@@ -128,6 +136,8 @@ public sealed partial class MtrNavigation : IDisposable
     public bool Report(string code)
     {
         code = Label(code);
+        if (code!="MeshChanged") decision=code;
+        if (!Optimization.RecordDiagnostics) return false;
         long now = Environment.TickCount64;
         if (disposed || code.Length == 0 || (code == lastCode && now-lastReport < 3000)) return false;
         lastCode = code;
@@ -162,8 +172,15 @@ public sealed partial class MtrNavigation : IDisposable
             }
         }
         if (Interlocked.Exchange(ref calculationError,0) != 0) Report("CalculationFailed");
+        if (!Paused && route!=null && ManualInput(now))
+        {
+            Report("ManualOverride");
+            Pause();
+            return;
+        }
         if (now < nextCheck) return;
-        nextCheck = now + (Owns ? 150 : 750);
+        nextCheck = now + (Owns ? Optimization.Enabled && Optimization.AdaptiveUpdates ?
+            (stopping!=null || distance<=8 ? 75 : finding ? 220 : 150) : 150 : 750);
         if (now >= nextPreferences)
         {
             nextPreferences = now + 2000;
@@ -171,10 +188,11 @@ public sealed partial class MtrNavigation : IDisposable
             try
             {
                 var get = pi.GetIpcSubscriber<string>("SentinelHub.Navigation.Preferences.v1");
-                if (get.HasFunction && get.InvokeFunc() is { Length: > 1 and < 8192 } json)
+                if (get.HasFunction && get.InvokeFunc() is { Length: > 1 and <= 65536 } json)
                     preferences = JsonSerializer.Deserialize<MtrPreferences>(json) ?? new();
             }
             catch { /* standalone defaults */ }
+            Optimization=preferences.Effective(plugin);
         }
         var previous = (ready,building,CanFly,Compatible);
         Probe(now);

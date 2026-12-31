@@ -14,13 +14,14 @@ public sealed partial class MtrNavigation
     private string previousDestination = "";
     public bool AllowReplay { get; set; } = true;
     private float? distance, eta;
-    private float best;
+    private float best, tailDistance;
     private Vector3 origin;
     private DateTimeOffset? lastSuccess;
 
     public bool Reserve(string workflow)
     {
         if (disposed || previewOnly || Paused || stopping != null) return false;
+        if (ManualInput(Environment.TickCount64)) return false;
         if (!lease.Held && (busy || !lease.Acquire())) { Report("OwnershipConflict"); return false; }
         this.workflow = Label(workflow);
         if (!reserved)
@@ -67,7 +68,7 @@ public sealed partial class MtrNavigation
     {
         if (disposed || previewOnly || Paused || stopping != null) return false;
         Tick();
-        if (Paused || !IsReady || (request.Fly && !CanFly) || request.Zone != zone || stopping != null) return false;
+        if (ManualInput(Environment.TickCount64) || Paused || !IsReady || (request.Fly && !CanFly) || request.Zone != zone || stopping != null) return false;
         if (route != null) return route.Mode == request.Mode && route.Target == request.Target &&
             route.Radius == request.Radius && request.Local && route.Points.SequenceEqual(request.Points);
         if (!retry && retryAt != 0) return false;
@@ -98,6 +99,19 @@ public sealed partial class MtrNavigation
             route = request;
             remaining.Clear();
             remaining.AddRange(request.Points);
+            routeSequence++;
+            float d=request.Target is {} destination ? Vector3.Distance(current,destination) : 0;
+            pathDistance=null;
+            tailDistance=0;
+            if (request.Local && request.Points.Length>1)
+            {
+                float length=0;
+                for (int i=1;i<request.Points.Length;i++) length+=Vector3.Distance(request.Points[i-1],request.Points[i]);
+                tailDistance=length;
+                pathDistance=length+Vector3.Distance(current,request.Points[0]);
+            }
+            tracker.Reset(now,current,d);
+            distance=request.Local ? d : null;
             origin = current;
             started = lastProgress = now;
             nextCheck = 0;
@@ -113,6 +127,7 @@ public sealed partial class MtrNavigation
         {
             Error = "Provider rejected route";
             route = null;
+            pathDistance=distance=eta=null;
             remaining.Clear();
             active = null;
             nextStart = now+1000;
@@ -191,11 +206,21 @@ public sealed partial class MtrNavigation
             if (now-lastProgress > 90000) Fail("Navigation data unavailable");
             return;
         }
-        while (remaining.Count > 1 && Vector3.Distance(p,remaining[0]) < 2f) remaining.RemoveAt(0);
+        if (remaining.Count>1)
+        {
+            while (remaining.Count>1 && Vector3.Distance(p,remaining[0])<2f)
+            {
+                tailDistance-=Vector3.Distance(remaining[0],remaining[1]);
+                remaining.RemoveAt(0);
+            }
+            pathDistance=Math.Max(0,tailDistance)+Vector3.Distance(p,remaining[0]);
+        }
+        else pathDistance=null;
         var d = Vector3.Distance(p,route.Target!.Value);
         distance = d;
-        var speed = Vector3.Distance(origin,p)*1000/Math.Max(1,now-started);
-        eta = speed > 0.2f && now-started > 1000 ? d/speed : null;
+        var speed = Optimization.Enabled && Optimization.Prediction && tracker.Speed>.2f
+            ? tracker.Speed : Vector3.Distance(origin,p)*1000/Math.Max(1,now-started);
+        eta = speed > 0.2f && now-started > 1000 ? Math.Max(d,pathDistance??0)/speed : null;
         if (d <= route.Radius) { Finish(true); return; }
         if (active.IsCompleted)
         {
@@ -210,6 +235,8 @@ public sealed partial class MtrNavigation
             Recover(active.IsFaulted ? Reason() : "Stopped outside arrival radius");
             return;
         }
+        Track(now,p,d);
+        if (route==null) return;
         if (best - d >= 0.75f) { best = d; lastProgress = now; }
         if (now-lastProgress > (finding ? 60000 : 20000) || now-started > 300000)
         {
@@ -231,7 +258,7 @@ public sealed partial class MtrNavigation
     }
     private void Recover(string reason)
     {
-        if (route?.Replay != true || !preferences.AutomaticRecovery || retries >= Math.Clamp(preferences.MaxRetries,0,5))
+        if (route?.Replay != true || Optimization.Enabled && !Optimization.PathRecovery || !preferences.AutomaticRecovery || retries >= Math.Clamp(preferences.MaxRetries,0,5))
         {
             Fail(reason);
             return;
@@ -239,6 +266,7 @@ public sealed partial class MtrNavigation
         saved = route;
         Error = reason;
         retryAt = Environment.TickCount64 + 1500 * ++retries;
+        recoveries++;
         Report("Recovery");
         Finish(false);
     }
@@ -285,7 +313,7 @@ public sealed partial class MtrNavigation
         }
         route = null;
         active = null;
-        distance = eta = null;
+        pathDistance = distance = eta = null;
         remaining.Clear();
         if (stopping?.IsCompletedSuccessfully == true) stopping = null;
         nextCheck = 0;

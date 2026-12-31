@@ -1,5 +1,10 @@
 # 0.12.0.2
 
+## 0.13.0.0
+
+Share travel settings and guarded Sprint and Peloton decisions. Track route progress, caller ownership, manual overrides and bounded recovery. See docs/NAVIGATION.md.
+
+
 Embedded controls now inherit their host's widget palette, layout, scale, motion and opacity for a single synchronous draw. The shared HUD editor and switches follow the active theme. Includes isolated assembly rendering tests, deliberate Modern 2 selection, nested forwarding and failed-draw cleanup.
 
 # 0.12.0.1

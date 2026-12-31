@@ -15,6 +15,7 @@ if (args is ["--movement-child"])
 
 var tests = new (string Name, Action Run)[]
 {
+    ("movement optimization, route safety and provider-independent diagnostics", MovementChecks.Run),
     ("native appearance identity, replay-safe options and bounded replies", () =>
     {
         var row = HubDirectory.Find("SentinelPrism");

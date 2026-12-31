@@ -21,3 +21,11 @@ Use one SentinelCore.Navigation.MtrNavigation per plugin from the UI package. Su
 ## Verification
 
 The navigation coordinator tests cover operation epochs, late results, stall recovery, readiness and grounded landing. The IPC harness exercises provider versions, interrupted routing, contention, preview isolation and caller-scoped cancellation. Supervised client tests must still verify real IPC, same-territory transfers, dismounting, caves, NPCs and external handoffs.
+
+## Movement optimization in 0.13.0.0
+
+Use one MtrNavigation instance per active plugin on the framework thread. Register OnControl to save or pause the owning workflow and check Blocked before issuing interactions. A preview remains read-only. The existing Hub Preferences.v1 channel carries a Movement default and optional complete per-plugin Overrides. Existing travel permissions and gil caps still apply. Read Optimization for current choices. When Hub unloads, the next preference refresh uses standalone defaults.
+
+A confirmed local ground path may request normal Sprint or Peloton. The adapter checks caller ownership, actual movement, remaining distance, job, game restrictions, action availability and existing effects. A shared request interval spans owner changes. A request is not evidence of a successful buff. Provider travel uses its own travel options. Combat, duties and manual movement do not trigger this feature. Default WASD, Q/E and left-stick movement can pause an owned route. Custom bindings, autorun and externally simulated inputs may require manual Pause. An active owner is never forcibly displaced by another plugin. Priority applies at handoff.
+
+Status adds motion, remaining polyline length, stationary interval, request sequence and recovery count. ETA uses observed velocity where available. A repeated position or reversal can replan replayable local destinations within the existing cap. Exact paths, caves, time-sensitive pulls, duties and target selection stay with the specialist. No recovery permits a paid trip. Check the Windows policy simulations separately from live movement, terrain, input and ability confirmation.

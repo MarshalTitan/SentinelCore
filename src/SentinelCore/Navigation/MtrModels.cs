@@ -2,6 +2,10 @@ namespace SentinelCore.Navigation;
 
 public sealed record MtrPreferences
 {
+    public MovementPreferences Movement { get; set; } = new();
+    public Dictionary<string,MovementPreferences> Overrides { get; set; } = [];
+    public MovementPreferences Effective(string id) =>
+        (Overrides?.GetValueOrDefault(id) ?? Movement ?? new MovementPreferences()).Normalize();
     public bool PreferFastest { get; set; }
     public bool PreferCheapest { get; set; }
     public int MinimumGilReserve { get; set; }
@@ -47,6 +51,13 @@ public sealed record MtrStatus
     public float? EtaSeconds { get; init; }
     public string Error { get; init; } = "";
     public int Retries { get; init; }
+    public string Motion { get; init; } = "Idle";
+    public bool Navigating { get; init; }
+    public int Recoveries { get; init; }
+    public float? RemainingPath { get; init; }
+    public float? StationarySeconds { get; init; }
+    public string LastDecision { get; init; } = "";
+    public long Sequence { get; init; }
     public DateTimeOffset? LastSuccess { get; init; }
 }
 

@@ -31,13 +31,37 @@ public sealed class MtrLease : IDisposable
 
     private static string? Active
     {
-        get => AppDomain.CurrentDomain.GetData(Slot + ".Owner") as string;
+        get
+        {
+            var owner=AppDomain.CurrentDomain.GetData(Slot + ".Owner") as string;
+            // A newer instance can recover a lease whose owner was collected without Dispose.
+            // Never expire a live, idle, paused or legacy caller on a timer.
+            if (owner!=null && AppDomain.CurrentDomain.GetData(Slot+".Guard") is ValueTuple<string,WeakReference> guard &&
+                owner==guard.Item1 && !guard.Item2.IsAlive)
+            {
+                AppDomain.CurrentDomain.SetData(Slot+".Owner",null);
+                AppDomain.CurrentDomain.SetData(Slot+".Guard",null);
+                return null;
+            }
+            return owner;
+        }
         set => AppDomain.CurrentDomain.SetData(Slot + ".Owner", value);
     }
     public static string Owner { get { lock (Gate) return Active?.Split('/')[0] ?? ""; } }
     public bool Held { get { lock (Gate) return Active == key; } }
     public bool Other { get { lock (Gate) return Active is { } a && a != key; } }
     public bool Pending { get { lock (Gate) return Queue.TryGetValue(key, out var value) && value.Expiry > Environment.TickCount64; } }
+
+    // Keep cross-plugin cooldown data inside this game process, including a handoff between paths.
+    public static bool TryBuff(long now)
+    {
+        lock (Gate)
+        {
+            if (Active == null || AppDomain.CurrentDomain.GetData(Slot+".Buff") is long until && now<until) return false;
+            AppDomain.CurrentDomain.SetData(Slot+".Buff",now+3000);
+            return true;
+        }
+    }
 
     public bool Acquire()
     {
@@ -53,6 +77,7 @@ public sealed class MtrLease : IDisposable
                 return false;
             q.Remove(key);
             Active = key;
+            AppDomain.CurrentDomain.SetData(Slot+".Guard",(key,new WeakReference(this)));
             return true;
         }
     }

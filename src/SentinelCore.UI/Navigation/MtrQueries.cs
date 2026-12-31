@@ -139,11 +139,15 @@ public sealed partial class MtrNavigation
     {
         var p = preferences;
         bool limit = p.MaximumCost >= 0;
+        var optimize=Optimization.Enabled;
+        var auto=optimize && Optimization.IntelligentTeleport;
         return new()
         {
-            PreferCheapest = p.PreferCheapest ? true : null, PreferFastest = p.PreferCheapest ? false : p.PreferFastest ? true : null,
+            PreferCheapest = p.PreferCheapest ? true : null, PreferFastest = p.PreferCheapest ? false : p.PreferFastest || auto ? true : null,
             UseMount = p.UseMount, UseMountRoulette = p.UseMountRoulette, MountId = p.UseMountRoulette == true ? null : p.MountId,
-            UseFlight = p.UseFlight, UseSprint = p.UseSprint, LandAndDismount = p.LandAndDismount,
+            UseFlight = p.UseFlight ?? (optimize ? Optimization.PreferFlight : null),
+            UseSprint = optimize && (Optimization.ReserveSprint || !Optimization.AutomaticSprint) ? false : p.UseSprint,
+            LandAndDismount = p.LandAndDismount,
             UseAetherytes = limit ? false : p.UseAetherytes, UseAethernet = p.UseAethernet,
             UseWarps = limit ? false : p.UseWarps, UseChocoboPorter = limit ? false : p.UseChocoboPorter,
             MinimumGilReserve = limit ? int.MaxValue : p.MinimumGilReserve > 0 ? p.MinimumGilReserve : null,
