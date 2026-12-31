@@ -51,6 +51,12 @@ public readonly record struct BuffConditions(float Distance, bool Owned, bool Mo
 
 public static class TravelPolicy
 {
+    // Only explicitly replayable paths qualify. Stalls also require the stuck retry setting.
+    public static bool CanReplay(MovementPreferences policy, MtrPreferences travel, bool replayable,
+        bool stalled, int retries) =>
+        replayable && travel.AutomaticRecovery && retries >= 0 && retries < Math.Clamp(travel.MaxRetries,0,5) &&
+        (!policy.Enabled || (policy.PathRecovery && (!stalled || policy.StuckRecovery)));
+
     public static TravelBuff Choose(MovementPreferences p, BuffConditions a)
     {
         if (!p.Enabled || !a.Owned || !a.Moving || a.Blocked || a.MountOrTeleportPending ||

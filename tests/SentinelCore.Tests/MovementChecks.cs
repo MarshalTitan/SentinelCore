@@ -31,6 +31,14 @@ internal static class MovementChecks
         Test(TravelPolicy.PreferTeleport(p,90,3,7,100,800,2000,1000),"valid teleport");
         Test(!TravelPolicy.PreferTeleport(p,90,3,7,100,99,2000,1000) &&
              !TravelPolicy.PreferTeleport(p,90,3,7,100,800,1000,1000),"limits");
+        var noStall=p with {StuckRecovery=false};
+        Test(!TravelPolicy.CanReplay(noStall,old,true,true,0),"late stalled route respects opt-out");
+        Test(TravelPolicy.CanReplay(noStall,old,true,false,0),"separate path failure retry");
+        Test(!TravelPolicy.CanReplay(p with {PathRecovery=false},old,true,true,0),"path recovery off");
+        Test(!TravelPolicy.CanReplay(p,old,false,true,0),"no specialist path replay");
+        Test(TravelPolicy.CanReplay(p,old,true,true,1),"permitted second retry");
+        Test(!TravelPolicy.CanReplay(p,old,true,true,2),"cap includes both fault classes");
+        Test(!TravelPolicy.CanReplay(p,old with {AutomaticRecovery=false},true,true,0),"honor legacy opt-out");
         var track=new PathProgress();
         foreach(int fps in new[]{10,17,30,60,144})
         {

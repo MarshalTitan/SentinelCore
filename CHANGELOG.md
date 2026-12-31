@@ -1,3 +1,7 @@
+# 0.13.0.2
+
+Honor the automatic stuck recovery opt-out at the final progress timeout as well as during early detection. A stalled route pauses for review when retries are disabled.
+
 # 0.13.0.1
 
 Share travel settings and guarded Sprint and Peloton decisions. Track route progress, caller ownership, manual overrides and bounded recovery. See docs/NAVIGATION.md.

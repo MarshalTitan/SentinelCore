@@ -97,7 +97,7 @@ public sealed partial class MtrNavigation
         if (issue!=MotionIssue.None && prefs.StuckRecovery && route.Replay && !finding)
         {
             Report(issue.ToString());
-            Recover(issue==MotionIssue.Stalled ? "Route stalled" : "No progress towards destination");
+            Recover(issue==MotionIssue.Stalled ? "Route stalled" : "No progress towards destination", stalled:true);
             return;
         }
         if (now>=nextAbility && now-started>=750 && moving && route.Mode=="Ground" && runtime!=null &&

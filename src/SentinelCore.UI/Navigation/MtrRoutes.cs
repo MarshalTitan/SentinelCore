@@ -249,7 +249,7 @@ public sealed partial class MtrNavigation
         {
             var looping = Vector3.Distance(origin,p) > 3 && !finding;
             Report(looping ? "LoopDetected" : "Stalled");
-            Recover(looping ? "No progress towards destination" : "Route stalled");
+            Recover(looping ? "No progress towards destination" : "Route stalled", stalled:true);
         }
     }
 
@@ -263,9 +263,9 @@ public sealed partial class MtrNavigation
         catch { }
         return "Route failed";
     }
-    private void Recover(string reason)
+    private void Recover(string reason, bool stalled=false)
     {
-        if (route?.Replay != true || Optimization.Enabled && !Optimization.PathRecovery || !preferences.AutomaticRecovery || retries >= Math.Clamp(preferences.MaxRetries,0,5))
+        if (!TravelPolicy.CanReplay(Optimization,preferences,route?.Replay==true,stalled,retries))
         {
             Fail(reason);
             return;
