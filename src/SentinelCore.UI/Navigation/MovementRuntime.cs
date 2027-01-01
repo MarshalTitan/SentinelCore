@@ -5,7 +5,7 @@ using static Dalamud.Game.ClientState.Conditions.ConditionFlag;
 namespace SentinelCore.Navigation;
 
 internal sealed class MovementRuntime(ICondition conditions, IObjectTable objects, IClientState client,
-    IFramework framework, IKeyState keys, IGamepadState pad, IPlayerState player)
+    IFramework framework, IKeyState keys, IGamepadState pad, IPlayerState player) : IObstaclePilot
 {
     private long nextBuff;
     private const uint SprintId=4, PelotonId=7557;
@@ -26,6 +26,44 @@ internal sealed class MovementRuntime(ICondition conditions, IObjectTable object
     }
     internal bool Restricted => !framework.IsInFrameworkUpdateThread || !client.IsLoggedIn ||
         objects.LocalPlayer is not { IsDead:false, IsCasting:false } || conditions.Any(Holds);
+
+    // Recheck the live actor before every recovery action. No mount or route
+    // commands during a transition, another activity, a duty or manual movement.
+    unsafe ObstacleActor IObstaclePilot.Read()
+    {
+        if (!framework.IsInFrameworkUpdateThread || !client.IsLoggedIn || !player.IsLoaded ||
+            objects.LocalPlayer is not { IsDead:false } actor || client.IsPvP || Manual ||
+            conditions.Any(InCombat, BetweenAreas, BetweenAreas51, BoundByDuty, BoundByDuty56, BoundByDuty95,
+                LoggingOut, RidingPillion, BeingMoved, UsingChocoboTaxi, Swimming, Diving, Stealthed, Unconscious,
+                CarryingObject, Transformed, Occupied, OccupiedInEvent, OccupiedInQuestEvent, OccupiedInCutSceneEvent,
+                WatchingCutscene, Gathering, Crafting, ExecutingCraftingAction, ExecutingGatheringAction, Fishing,
+                OccupiedSummoningBell)) return default;
+        var native = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState.Instance();
+        return new(true, actor.IsCasting || conditions.Any(Casting, Casting87, Mounting, Mounting71, MountOrOrnamentTransition),
+            conditions[Mounted], conditions[InFlight], native != null && native->CanFly);
+    }
+
+    unsafe bool IObstaclePilot.Request(ObstacleAction action, MtrPreferences travel)
+    {
+        var state = ((IObstaclePilot)this).Read();
+        if (!state.Safe || state.Busy || state.Airborne || (action==ObstacleAction.Mount ? state.Mounted : !state.Mounted))
+            return false;
+        var am = ActionManager.Instance();
+        if (am==null || am->AnimationLock>0 || am->ActionQueued) return false;
+        var type=ActionType.GeneralAction;
+        uint id=action==ObstacleAction.Dismount ? 23u : 2u;
+        if (action==ObstacleAction.Mount)
+        {
+            if (travel.UseMountRoulette!=true && travel.MountId is uint mount && mount!=0)
+            {
+                type=ActionType.Mount;
+                id=mount;
+            }
+            else if (travel.UseMountRoulette==false) return false;
+            else id=9;
+        }
+        return am->GetActionStatus(type,id)==0 && am->UseAction(type,id);
+    }
 
     // Call only after the movement owner and caller-specific MTR path have been confirmed.
     internal unsafe string Buff(MtrPreferences travel, MovementPreferences policy, float remaining, long now)
@@ -82,18 +120,21 @@ public sealed partial class MtrNavigation
         return input;
     }
 
-    private string MotionState => Paused?"Paused":IsRecovering?"Recovering":stopping!=null?"Stopping":
+    private string MotionState => Paused?"Paused":RecoveringObstacle?"RecoveringObstacle":IsRecovering?"Recovering":stopping!=null?"Stopping":
         route==null ? reserved?"Reserved":"Idle" : finding?"Planning":moving?"Navigating":"Awaiting acknowledgement";
 
     private void Track(long now, System.Numerics.Vector3 current, float d)
     {
         var prefs=Optimization;
-        if (!prefs.Enabled || route==null) return;
+        if (route==null || (!prefs.Enabled && !route.Obstacles)) return;
         bool restricted=false;
         try { restricted=runtime?.Restricted==true; } catch { restricted=true; }
         bool hold=finding || restricted;
         var issue=tracker.Sample(now,current,d,hold);
         if (hold) { if (restricted) lastProgress=now; return; }
+        if (route.Obstacles && (tracker.StationarySeconds>=2.2f || issue is MotionIssue.LoopDetected or MotionIssue.Stalled) &&
+            BeginObstacle(now,current)) return;
+        if (!prefs.Enabled) return;
         if (issue!=MotionIssue.None && prefs.StuckRecovery && route.Replay && !finding)
         {
             Report(issue.ToString());

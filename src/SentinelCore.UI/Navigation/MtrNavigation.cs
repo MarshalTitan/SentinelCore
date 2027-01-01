@@ -56,7 +56,7 @@ public sealed partial class MtrNavigation : IDisposable
         lease = new(plugin,priority);
         if (!previewOnly)
         {
-            try { runtime=pi.Create<MovementRuntime>(); }
+            try { runtime=pi.Create<MovementRuntime>(); Pilot=runtime; }
             catch { runtime=null; }
         }
         if (!previewOnly)
@@ -88,7 +88,7 @@ public sealed partial class MtrNavigation : IDisposable
     public bool CanFly { get; private set; }
     public float Progress { get; private set; }
     public bool Busy => busy || Owns || lease.Other;
-    public bool IsRecovering => retryAt != 0 && saved != null;
+    public bool IsRecovering => RecoveringObstacle || (retryAt != 0 && saved != null);
     public bool Owns => route != null || stopping != null || IsRecovering;
     public bool IsMoving => route != null && moving;
     public bool IsPathfinding => route != null && finding;
@@ -96,7 +96,7 @@ public sealed partial class MtrNavigation : IDisposable
     public bool Blocked => disposed || Paused || lease.Other || stopping != null;
     public bool MovementAllowed => !previewOnly && !Blocked && IsReady && (!busy || Owns);
     public float Tolerance => route?.Radius ?? 0.5f;
-    public IReadOnlyList<Vector3> Waypoints => IsRecovering ? saved!.Points : remaining;
+    public IReadOnlyList<Vector3> Waypoints => retryAt != 0 && saved != null ? saved.Points : remaining;
     public string Error { get; private set; } = "";
     public string Status => !Installed ? "Not installed" : !Enabled ? "Installed but disabled" :
         !supported ? "Incompatible version" : ApiVersion > 0 && ApiVersion != 1 ? "Incompatible IPC" :

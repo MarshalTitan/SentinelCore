@@ -175,5 +175,8 @@ public class MtrHarness : DispatchProxy
         handoff.OnControl = _ => throw new InvalidOperationException();
         interrupt.Invoke(handoff,null);
         Expect(!handoff.HandlingManualOverride && handoff.Paused && handoff.Error.Length>0,"callback failure stays paused");
+
+        ObstacleRecoveryTests.Run(pi,Bus);
+        Expect(legacyCalls==0,"no legacy IPC during obstacle recovery");
     }
 }

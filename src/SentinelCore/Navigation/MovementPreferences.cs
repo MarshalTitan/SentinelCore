@@ -19,6 +19,7 @@ public sealed record MovementPreferences
     public bool AdaptiveUpdates { get; set; } = true;
     public bool PathRecovery { get; set; } = true;
     public bool StuckRecovery { get; set; } = true;
+    public bool FlyOverObstacles { get; set; } = true;
     public bool Prediction { get; set; } = true;
     public bool ChainDestinations { get; set; } = true;
     public bool RespectManual { get; set; } = true;

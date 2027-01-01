@@ -1,3 +1,7 @@
+# 0.13.0.4
+
+Added shared obstacle recovery for eligible local ground movement. Check alternate ground paths before a permitted flight, keep the original movement owner and destination, and cancel pending calculations on stop or a territory change. Added a per-plugin flight preference and recovery diagnostics. Reviewed waypoint lists remain strict unless the caller explicitly permits rerouting. Live game verification is pending.
+
 # 0.13.0.3
 
 Movement callbacks can distinguish a keyboard or controller interruption from an explicit pause. Existing clients still receive the same pause command and stop the route. No IPC or preference changes.

@@ -18,6 +18,14 @@ Use one SentinelCore.Navigation.MtrNavigation per plugin from the UI package. Su
 - Register OnControl to stop or resume specialist work. Hub commands go to the originating plugin. StopAsync is scoped by MappingTheRealm to the calling plugin. Separate external commands without a verified owner must never be stopped globally. Renew a route after an explicit start, login or zone change only after checking the current objective again.
 - Core polls the mesh on a bounded cadence. Failures and stalls have delayed, capped retries for local point routes. Loading and mesh generation are distinct. Rewind consumes optional bounded technical events. Hub and Rewind are optional.
 
+## Ground obstacles in 0.13.0.4
+
+Use `FollowRecoverable` or `MoveCloseRecoverable` only when a different intermediate path to the same destination is allowed. The default replayable ground `MoveClose` also supports recovery. Plain `Follow` and non-replayable `MoveClose` remain strict. Keep duty mechanics, protected waypoints, combat, deliberate landings and external travel under their existing owners. A supplied exclusion circle applies to every segment of the alternate route.
+
+On an early failure, a stall or a loop, Core keeps the lease and the original waypoint suffix. It checks up to six projected points and makes up to two walking attempts within the retry limit. It verifies both legs and rejects routes crossing the obstruction. When allowed, it checks flight access and a landing location, confirms takeoff, calculates a flight, checks touchdown and dismounts. A ground-only route cannot request flight. Hub can disable recovery or flight globally or per plugin. A loading mesh, manual input, duty, combat or another movement owner cannot authorize a new action.
+
+While `RecoveringObstacle` is true, keep ticking the adapter and preserve the original request. Keep cancellation, territory, safety and session limits active. Avoid a competing movement timer. Stop the route if the objective changes. After recovery, check the actual game state before interacting. For explicit specialist calls, exhaustion returns control with the error `Obstacle recovery exhausted`. Do not loop the same request.
+
 ## Verification
 
 The navigation coordinator tests cover operation epochs, late results, stall recovery, readiness and grounded landing. The IPC harness exercises provider versions, interrupted routing, contention, preview isolation and caller-scoped cancellation. Supervised client tests must still verify real IPC, same-territory transfers, dismounting, caves, NPCs and external handoffs.

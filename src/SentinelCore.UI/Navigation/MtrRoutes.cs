@@ -5,7 +5,8 @@ namespace SentinelCore.Navigation;
 public sealed partial class MtrNavigation
 {
     private sealed record Request(string Mode, string Label, Vector3? Target, float Radius, bool Fly,
-        Vector3[] Points, Func<Task> Dispatch, uint Zone, bool Local = true, bool Replay = false);
+        Vector3[] Points, Func<Task> Dispatch, uint Zone, bool Local = true, bool Replay = false,
+        bool Obstacles = false, bool FlightFallback = false, Vector3? Avoid = null, float AvoidRadius = 0);
     private Request? route, saved;
     private Task? active, stopping;
     private readonly List<Vector3> remaining = [];
@@ -55,20 +56,36 @@ public sealed partial class MtrNavigation
         if (!reserved && !Owns && retryAt == 0) lease.Release();
     }
 
-    public bool MoveClose(Vector3 target,bool fly,float radius)
+    public bool MoveClose(Vector3 target,bool fly,float radius) =>
+        MoveCore(target,fly,radius,AllowReplay,AllowReplay,AllowReplay);
+
+    public bool MoveCloseRecoverable(Vector3 target,bool fly,float radius,bool allowFlight=true) =>
+        MoveCore(target,fly,radius,false,true,allowFlight);
+
+    private bool MoveCore(Vector3 target,bool fly,float radius,bool replay,bool recover,bool allowFlight)
     {
         if (!Valid(target) || !Extent(radius)) return false;
         var tolerance = Math.Max(0.1f,radius);
         return Start(new(fly ? "Flight" : "Ground", Format(target), target, tolerance, fly, [target],
-            () => pi.GetIpcSubscriber<Vector3,bool,Task>(Prefix+"MoveTo").InvokeFunc(target,fly), territory(), Replay:AllowReplay));
+            () => pi.GetIpcSubscriber<Vector3,bool,Task>(Prefix+"MoveTo").InvokeFunc(target,fly), territory(), Replay:replay, Obstacles:recover && !fly, FlightFallback:allowFlight));
     }
 
-    public bool Follow(IReadOnlyList<Vector3> path,bool fly)
+    public bool Follow(IReadOnlyList<Vector3> path,bool fly) =>
+        FollowCore(path,fly,false,false,null,0);
+
+    /// <summary>Only for open-world approaches whose intermediate waypoints may be replaced.
+    /// The original target, exclusion circle and owning workflow remain binding.</summary>
+    public bool FollowRecoverable(IReadOnlyList<Vector3> path,bool fly,bool allowFlight=true,
+        Vector3? avoid=null,float radius=0) => FollowCore(path,fly,true,allowFlight,avoid,radius);
+
+    private bool FollowCore(IReadOnlyList<Vector3> path,bool fly,bool recover,bool allowFlight,Vector3? avoid,float radius)
     {
+        if (!Extent(radius) || (avoid.HasValue && !Valid(avoid.Value)) || (radius>0 && avoid==null)) return false;
         if (path.Count is 0 or > 32768 || !path.All(Valid)) return false;
         var points = path.ToArray();
         return Start(new(fly ? "Flight" : "Ground",Format(points[^1]),points[^1],0.5f,fly,points,
-            () => pi.GetIpcSubscriber<Vector3[],bool,Task>(Prefix+"MoveAlongPath").InvokeFunc(points,fly),territory()));
+            () => pi.GetIpcSubscriber<Vector3[],bool,Task>(Prefix+"MoveAlongPath").InvokeFunc(points,fly),territory(), Obstacles:recover && !fly, FlightFallback:allowFlight,
+            Avoid:avoid, AvoidRadius:radius));
     }
 
     private bool Start(Request request, bool retry = false)
@@ -213,6 +230,11 @@ public sealed partial class MtrNavigation
             if (now-lastProgress > 90000) Fail("Navigation data unavailable");
             return;
         }
+        if (obstacle!=null)
+        {
+            TickObstacle(now,p,route);
+            return;
+        }
         if (remaining.Count>1)
         {
             while (remaining.Count>1 && Vector3.Distance(p,remaining[0])<2f)
@@ -232,6 +254,7 @@ public sealed partial class MtrNavigation
         if (active.IsCompleted)
         {
             if (active.IsCanceled) { Report("UnexpectedCancellation"); Fail("Route interrupted"); return; }
+            if (route.Obstacles && BeginObstacle(now,p)) return;
             if (!route.Replay)
             {
                 // The requesting specialist verifies its own landing/interaction tolerance.
@@ -243,12 +266,13 @@ public sealed partial class MtrNavigation
             return;
         }
         Track(now,p,d);
-        if (route==null) return;
+        if (route==null || RecoveringObstacle) return;
         if (best - d >= 0.75f) { best = d; lastProgress = now; }
         if (now-lastProgress > (finding ? 60000 : 20000) || now-started > 300000)
         {
             var looping = Vector3.Distance(origin,p) > 3 && !finding;
             Report(looping ? "LoopDetected" : "Stalled");
+            if (route.Obstacles && !finding && BeginObstacle(now,p)) return;
             Recover(looping ? "No progress towards destination" : "Route stalled", stalled:true);
         }
     }
@@ -287,7 +311,7 @@ public sealed partial class MtrNavigation
         Finish(false);
         Notify("pause");
     }
-    private bool Finish(bool success)
+    private bool StopCurrentLeg()
     {
         bool accepted = true;
         if (route != null && active is { IsCompleted:false })
@@ -312,6 +336,14 @@ public sealed partial class MtrNavigation
                 Report("ProviderError");
             }
         }
+        active = Task.CompletedTask;
+        return accepted;
+    }
+    private bool Finish(bool success)
+    {
+        obstacle?.Cancel();
+        obstacle = null;
+        bool accepted = StopCurrentLeg();
         if (success && accepted)
         {
             lastSuccess = DateTimeOffset.UtcNow;
@@ -340,6 +372,7 @@ public sealed partial class MtrNavigation
     public bool Resume() => Control("resume");
     public void Reset()
     {
+        if (RecoveringObstacle) Stop();
         retryAt = retries = 0;
         Error = "";
         Paused = false;
@@ -375,7 +408,7 @@ public sealed partial class MtrNavigation
                     break;
                 case "retry": case "resume": case "recalculate":
                     var next = route ?? saved;
-                    if (command == "recalculate" && next?.Replay != true) return false;
+                    if (RecoveringObstacle || (command == "recalculate" && next?.Replay != true)) return false;
                     if (route != null && command != "recalculate") return false;
                     if (next != null && next.Zone != territory()) return false;
                     if (next == null && OnControl == null && !Paused) return false;
