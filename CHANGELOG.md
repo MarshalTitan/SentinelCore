@@ -1,3 +1,7 @@
+# 0.13.0.5
+
+Specialist workflows can enforce their own distance, waypoint and approach limits on every joined ground detour. Added a shared indicator for exhausted obstacle recovery.
+
 # 0.13.0.4
 
 Added shared obstacle recovery for eligible local ground movement. Check alternate ground paths before a permitted flight, keep the original movement owner and destination, and cancel pending calculations on stop or a territory change. Added a per-plugin flight preference and recovery diagnostics. Reviewed waypoint lists remain strict unless the caller explicitly permits rerouting. Live game verification is pending.

@@ -89,6 +89,23 @@ internal sealed class ObstacleRecoveryTests : IObstaclePilot, IDisposable
         nav.Refresh();
     }
 
+    private void WorkflowLimits()
+    {
+        int checkedPaths = 0;
+        nav.Refresh();
+        Check(nav.FollowRecoverable([Target],false,allowFlight:false,validateDetour:(from,path) =>
+        {
+            if (from==position && path.Count==2 && path[^1]==Target) checkedPaths++;
+            return false;
+        }),"accept initial approach with strict detour limits");
+        leg!.SetResult();
+        Poll(() => !nav.Owns,"caller rejects joined routes");
+        Check(checkedPaths==6 && moves.Count==1 && actions.Count==0 && nav.ObstacleBlocked,
+            "rejected detours cannot dispatch or fly");
+        nav.Reset();
+        Check(!nav.ObstacleBlocked,"clear exhausted state");
+    }
+
     private void Exclusion()
     {
         var forbidden = new Vector3(-2.5f,0,6);
@@ -223,6 +240,7 @@ internal sealed class ObstacleRecoveryTests : IObstaclePilot, IDisposable
         try
         {
             using (var ground = new ObstacleRecoveryTests(pi,bus)) ground.Ground();
+            using (var limits = new ObstacleRecoveryTests(pi,bus)) limits.WorkflowLimits();
             using (var exclusion = new ObstacleRecoveryTests(pi,bus)) exclusion.Exclusion();
             using (var blocked = new ObstacleRecoveryTests(pi,bus)) blocked.BothSidesBlocked();
             using (var fly = new ObstacleRecoveryTests(pi,bus)) fly.Fly();

@@ -17,6 +17,8 @@ public sealed partial class MtrNavigation
 {
     internal IObstaclePilot? Pilot { get; set; }
     public bool RecoveringObstacle => obstacle != null;
+    public bool ObstacleBlocked => Error == ExhaustedMessage;
+    private const string ExhaustedMessage = "Obstacle recovery exhausted";
     private Bypass? obstacle;
 
     private enum Leg { Search, Walk, Launch, Fly, Descend, Dismount }
@@ -91,7 +93,7 @@ public sealed partial class MtrNavigation
     private void EndObstacle(string code)
     {
         Report(code);
-        Error = "Obstacle recovery exhausted";
+        Error = ExhaustedMessage;
         if (route?.Replay == true) Fail(Error);
         else Finish(false); // Specialist decides whether to pause or re-evaluate.
     }
@@ -198,6 +200,9 @@ public sealed partial class MtrNavigation
         }
         var path=search.Join(leg,goal);
         if (path==null || Vector3.Distance(path[^1],goal)>req.Radius || !ClearOfExclusion(req,p,path)) return;
+        // A workflow may be more restrictive than the provider. Pass a copy to
+        // keep the validated endpoints and exclusion checks intact.
+        if (req.ValidateDetour!=null && !req.ValidateDetour(p,[..path])) return;
         retries++;
         b.Enter(Leg.Walk,now,p);
         SendLeg(b,path,false);

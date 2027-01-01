@@ -18,7 +18,9 @@ Use one SentinelCore.Navigation.MtrNavigation per plugin from the UI package. Su
 - Register OnControl to stop or resume specialist work. Hub commands go to the originating plugin. StopAsync is scoped by MappingTheRealm to the calling plugin. Separate external commands without a verified owner must never be stopped globally. Renew a route after an explicit start, login or zone change only after checking the current objective again.
 - Core polls the mesh on a bounded cadence. Failures and stalls have delayed, capped retries for local point routes. Loading and mesh generation are distinct. Rewind consumes optional bounded technical events. Hub and Rewind are optional.
 
-## Ground obstacles in 0.13.0.4
+## Ground obstacles in 0.13.0.4 and 0.13.0.5
+
+Use the optional `validateDetour` callback on `FollowRecoverable` to check the current position and complete joined ground path. Return false to reject that candidate. Check `ObstacleBlocked` before retrying exhausted routes.
 
 Use `FollowRecoverable` or `MoveCloseRecoverable` only when a different intermediate path to the same destination is allowed. The default replayable ground `MoveClose` also supports recovery. Plain `Follow` and non-replayable `MoveClose` remain strict. Keep duty mechanics, protected waypoints, combat, deliberate landings and external travel under their existing owners. A supplied exclusion circle applies to every segment of the alternate route.
 

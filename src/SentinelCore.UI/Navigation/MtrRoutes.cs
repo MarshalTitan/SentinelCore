@@ -6,7 +6,8 @@ public sealed partial class MtrNavigation
 {
     private sealed record Request(string Mode, string Label, Vector3? Target, float Radius, bool Fly,
         Vector3[] Points, Func<Task> Dispatch, uint Zone, bool Local = true, bool Replay = false,
-        bool Obstacles = false, bool FlightFallback = false, Vector3? Avoid = null, float AvoidRadius = 0);
+        bool Obstacles = false, bool FlightFallback = false, Vector3? Avoid = null, float AvoidRadius = 0,
+        Func<Vector3,List<Vector3>,bool>? ValidateDetour = null);
     private Request? route, saved;
     private Task? active, stopping;
     private readonly List<Vector3> remaining = [];
@@ -76,16 +77,22 @@ public sealed partial class MtrNavigation
     /// <summary>Only for open-world approaches whose intermediate waypoints may be replaced.
     /// The original target, exclusion circle and owning workflow remain binding.</summary>
     public bool FollowRecoverable(IReadOnlyList<Vector3> path,bool fly,bool allowFlight=true,
-        Vector3? avoid=null,float radius=0) => FollowCore(path,fly,true,allowFlight,avoid,radius);
+        Vector3? avoid=null,float radius=0,Func<Vector3,List<Vector3>,bool>? validateDetour=null) =>
+        FollowCore(path,fly,true,allowFlight,avoid,radius,validateDetour);
 
-    private bool FollowCore(IReadOnlyList<Vector3> path,bool fly,bool recover,bool allowFlight,Vector3? avoid,float radius)
+    // Retain the five-argument signature for clients compiled against 0.13.0.4.
+    public bool FollowRecoverable(IReadOnlyList<Vector3> path,bool fly,bool allowFlight,Vector3? avoid,float radius) =>
+        FollowCore(path,fly,true,allowFlight,avoid,radius);
+
+    private bool FollowCore(IReadOnlyList<Vector3> path,bool fly,bool recover,bool allowFlight,Vector3? avoid,float radius,
+        Func<Vector3,List<Vector3>,bool>? validateDetour=null)
     {
         if (!Extent(radius) || (avoid.HasValue && !Valid(avoid.Value)) || (radius>0 && avoid==null)) return false;
         if (path.Count is 0 or > 32768 || !path.All(Valid)) return false;
         var points = path.ToArray();
         return Start(new(fly ? "Flight" : "Ground",Format(points[^1]),points[^1],0.5f,fly,points,
             () => pi.GetIpcSubscriber<Vector3[],bool,Task>(Prefix+"MoveAlongPath").InvokeFunc(points,fly),territory(), Obstacles:recover && !fly, FlightFallback:allowFlight,
-            Avoid:avoid, AvoidRadius:radius));
+            Avoid:avoid, AvoidRadius:radius, ValidateDetour:validateDetour));
     }
 
     private bool Start(Request request, bool retry = false)
